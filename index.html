@@ -156,7 +156,10 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 .ck{display:inline-flex;gap:8px;align-items:center;font-weight:600}.ck input{width:20px;min-height:20px;height:20px;accent-color:var(--em)}
 #pv{position:fixed;inset:0;z-index:58;background:#525659;display:flex;flex-direction:column}
 .pvbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 16px;background:#323639;color:#fff}.pvbar span{flex:1 1 200px;font-size:13px;opacity:.85}
-.pvbar button{min-height:40px}.pvbar button:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.pvbar button{min-height:40px}.pvl{display:inline-flex;white-space:nowrap;gap:6px;align-items:center;font-size:13px}.pvl select{min-height:36px;padding:4px 8px;background:#fff;color:#111;border-radius:8px}
+@page{size:A4;margin:0}
+@media print{body.pvprint>*:not(#pv){display:none!important}body.pvprint{background:#fff!important}body.pvprint #pv{position:static;display:block;background:none}body.pvprint .pvbar,body.pvprint .pvn{display:none!important}body.pvprint #pvbody{display:block;padding:0;overflow:visible}body.pvprint .pvw{box-shadow:none;margin:0!important;width:210mm!important;height:297mm!important;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}body.pvprint .pvw:last-of-type{break-after:auto}body.pvprint .pvw>div{transform:none!important}}
+.pvbar button:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
 #pvbody{flex:1;overflow:auto;width:100%;padding:16px 0 40px;display:flex;flex-direction:column;align-items:center}
 .pvw{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4);overflow:hidden;flex:none}.pvn{color:#ddd;font-size:12px;margin:6px 0 14px}
 #xdlg{position:fixed;inset:0;z-index:55;background:rgba(4,20,13,.55);display:grid;place-items:center;padding:16px}
@@ -311,7 +314,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
  </div>
 </div>
 <div id="pv" hidden role="dialog" aria-modal="true" aria-label="PDFプレビュー">
- <div class="pvbar"><b>PDFプレビュー</b><span id="pvnote"></span><button id="pvPdf" class="pri">PDFを書き出す</button><button id="pvClose">閉じる</button></div>
+ <div class="pvbar"><b>プレビュー</b><span id="pvnote"></span><label class="pvl">表示 <select id="pvKind"><option value="ext">社外用</option><option value="int">社内用</option></select></label><label class="pvl">倍率 <select id="pvZoom"><option value="fit">幅に合わせる</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label><button id="pvPrint">印刷／PDF保存</button><button id="pvPdf" class="pri">書き出し</button><button id="pvClose">閉じる</button></div>
  <div id="pvbody"></div>
 </div>
 <div id="gd" hidden>
@@ -589,6 +592,8 @@ const dateTxt=q=>{const m=String(q.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
 /* 英語の見積では英語の自社情報を使う（空欄の項目は日本語のまま） */
 function issuerFor(q){const is=settings.issuer,e=settings.issuerEn||{};if(q.lang!=='en')return [is.company,is.dept,is.zip,is.addr,is.person];
  return [e.company||is.company,e.dept||is.dept,e.addr?'':is.zip,e.addr||is.addr,e.person||is.person]}
+/* 詳細ページを作らないカテゴリの一覧用：各行の「内容」（空なら「項目」）を改行でつなぐ */
+const catDesc=c=>(c.rows||[]).map(r=>String(r.desc||'').trim()||String(r.item||'').trim()).filter(Boolean).join('\n');
 const TX={ja:{q:'見積書',to:c=>(c||'')+' 御中',g1:'下記の通りお見積申しあげます。',g2:'ご検討の程お願い申しあげます。',proj:'案件名：',person:'担当者：',see:n=>`詳細は${n}P`,mg:'管理費',disc:'出精お値引き',tot:'トータル',cost:'原価',costT:'原価合計',pr:'利益',m:'利益率',tg:'目標売値',rt:'為替レート',prj:'粗利（円換算）'},
  en:{q:'QUOTATION',to:c=>'To: '+(c||''),g1:'We are pleased to submit our quotation as follows.',g2:'Thank you for your consideration.',proj:'Project: ',person:'Contact: ',see:n=>`See p.${n}`,mg:'Management fee',disc:'Special discount',tot:'Summary',cost:'Cost',costT:'Total cost',pr:'Profit',m:'Margin',tg:'Target price',rt:'Exchange rates',prj:'Profit (JPY)'}};
 function loadXL(){return window.ExcelJS?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>ng(new Error('ExcelJS'));document.head.appendChild(s)})}
@@ -666,8 +671,8 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
   ws.pageSetup.printArea=`A1:J${s+3}`});
  /* トータル */
  head(tot,'A M O U N T');if(internal)ihead(tot,[t.cost,t.pr,t.m]);
- let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i];H(tot,r,33.75);
-  put(tot,'C'+r,c.name,{},{horizontal:'center',wrapText:true});put(tot,'D'+r,sh?t.see(pno[i]):'',{},{horizontal:'left'});
+ let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sh?t.see(pno[i]):catDesc(c);H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
+  put(tot,'C'+r,c.name,{},{horizontal:'center',wrapText:true});put(tot,'D'+r,dsc,{},{horizontal:'left',vertical:'middle',wrapText:true});
   put(tot,'E'+r,1,{},{horizontal:'center'});put(tot,'F'+r,1,{},{horizontal:'center'});
   num(tot,'G'+r,sh?{formula:`${sh}!H${subRows[i]}`,result:kc.amt}:kc.amt);num(tot,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:kc.amt});
   if(internal){num(tot,'K'+r,sh?{formula:`${sh}!L${subRows[i]}`,result:kc.cost}:kc.cost);num(tot,'L'+r,{formula:`H${r}-K${r}`,result:kc.amt-kc.cost});pctc(tot,'M'+r,{formula:`IF(H${r}=0,"",L${r}/H${r})`})}
@@ -762,7 +767,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
  const cats=q.cats.map((c,i)=>{const kc=k.cats[i],rows=[];c.rows.forEach((r,j)=>{if(j>0&&String(r.item||'').trim())rows.push(`<tr class="sp"><td colspan="${NC}"></td></tr>`);const x=kc.rows[j];
    rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.amt)}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
   return{incl:c.detail!==false,label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
- const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${pn[i]?esc(t.see(pn[i])):''}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);
+ const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${pn[i]?esc(t.see(pn[i])):esc(catDesc(c))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);
    if(c.note&&String(c.note).trim())rows.push(`<tr class="nt"><td class="c">${esc(paren(c.note))}</td><td colspan="${NC-1}"></td></tr>`)});
   rows.push(`<tr style="height:46px"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
@@ -927,21 +932,20 @@ async function saveOut(name,blob,multi){const d=settings.drive;
  renderDriveSet()})();
 /* ---------- プレビュー ---------- */
 const rateLine=()=>{const u=usedCur(Q());return u.length?'計算レート：'+u.map(c=>rateTxt(c,rStd(c))).join('　'):''};
-async function preview(){const btn=$('#bV'),old=btn.textContent;
- /* 埋め込み表示（Claude上のページ・Googleドライブのプレビュー等）では新しいタブのPDFがブロックされるため、画面内プレビューにする */
- let embedded=true;try{embedded=window.self!==window.top}catch(e){embedded=true}
- let win=null;if(!embedded&&location.protocol!=='about:'){try{win=window.open('','_blank')}catch(e){win=null}}
- if(win){try{win.document.title='PDFプレビュー作成中…';win.document.body.innerHTML='<p style="font:16px/1.6 sans-serif;padding:32px;color:#333">PDFプレビューを作成しています…<br><small>数秒かかります。このタブはそのままにしてください。</small></p>'}catch(e){try{win.close()}catch(_){};win=null}}
+let pvPages=[];
+async function preview(kind){const btn=$('#bV'),old=btn.textContent;kind=kind||LS.get('mq.pvKind','ext');$('#pvKind').value=kind;
  btn.disabled=true;btn.textContent='作成中…';
- try{if(win){await loadPDFLibs();const blob=await buildPDF(rStd);win.location.href=URL.createObjectURL(blob);toast('新しいタブにプレビューを開きました')}
-  else{const{pages}=await buildPages(rStd);showPreview(pages)}}
- catch(e){if(win)try{win.close()}catch(_){};toast('プレビューを作れませんでした：'+(e.message||e))}
+ try{const{pages}=await buildPages(rStd,kind==='int');showPreview(pages)}
+ catch(e){toast('プレビューを作れませんでした：'+(e.message||e))}
  finally{btn.disabled=false;btn.textContent=old}}
+function drawPreview(){const z=$('#pvZoom').value,body=$('#pvbody');
+ const sc=z==='fit'?Math.min(1,(Math.min(body.clientWidth,900)-24)/794):(+z/100);
+ body.style.alignItems=sc*794+24>body.clientWidth?'flex-start':'center';
+ body.innerHTML=pvPages.map((h,i)=>`<div class="pvw" style="width:${794*sc}px;height:${1123*sc}px;margin-left:${sc*794+24>body.clientWidth?12:0}px"><div style="transform:scale(${sc});transform-origin:0 0;width:794px">${h}</div></div><div class="pvn">${i+1} / ${pvPages.length}</div>`).join('')}
 function showPreview(pages){if(!document.getElementById('pcss')){const st=document.createElement('style');st.id='pcss';st.textContent=PCSS;document.head.appendChild(st)}
- $('#pv').hidden=false;const sc=Math.min(1,(Math.min($('#pvbody').clientWidth,900)-24)/794);
- $('#pvnote').textContent=`${pages.length}ページ　${rateLine()}`;
- $('#pvbody').innerHTML=pages.map((h,i)=>`<div class="pvw" style="width:${794*sc}px;height:${1123*sc}px"><div style="transform:scale(${sc});transform-origin:0 0;width:794px">${h}</div></div><div class="pvn">${i+1} / ${pages.length}</div>`).join('');
- $('#pv').hidden=false;$('#pvbody').scrollTop=0;$('#pvClose').focus()}
+ pvPages=pages;$('#pv').hidden=false;$('#pvZoom').value=LS.get('mq.pvZoom','fit');
+ $('#pvnote').textContent=`${pages.length}ページ　${$('#pvKind').value==='int'?'社内用（原価・粗利入り）':'社外用（クライアントに送る内容）'}　${rateLine()}`;
+ drawPreview();$('#pvbody').scrollTop=0;$('#pvClose').focus()}
 /* 書き出し前のレート確認 */
 let xUsed=[];
 const usedCur=q=>{const u=new Set([q.sub]);q.cats.forEach(c=>c.rows.forEach(r=>{if(+r.price)u.add(r.pc);if(+r.cost)u.add(r.cc)}));return CUR.filter(c=>c!=='JPY'&&u.has(c))};
@@ -1024,7 +1028,7 @@ $('#bList').addEventListener('click',openModal);$('#bClose').addEventListener('c
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();$('#xdlg').hidden=true;$('#pv').hidden=true;$('#gd').hidden=true}});
 $('#bX').addEventListener('click',()=>askExport());
-$('#bV').addEventListener('click',preview);
+$('#bV').addEventListener('click',()=>preview());
 {const tw=$('#topWrap'),bf=$('#bFold');let heroVis=true;const mb=$('#miniBar');let open=true;
  const upd=()=>{mb.hidden=open&&heroVis};
  const setOpen=(o,save)=>{open=o;tw.classList.toggle('folded',!o);bf.textContent=o?'折りたたむ ▲':'開く ▼';bf.setAttribute('aria-expanded',String(o));if(save)LS.set('mq.sumOpen',o);upd()};
@@ -1054,7 +1058,12 @@ $('#gdlist').addEventListener('click',e=>{const b=e.target.closest('[data-gid]')
 $('#gdMake').addEventListener('click',async()=>{const n=$('#gdnew').value.trim();if(!n){toast('フォルダ名を入力してください');return}
  try{const r=payloadOf(await mcpNS.callTool('Google Drive','create_file',{title:n,contentMimeType:'application/vnd.google-apps.folder'}));const id=r&&(r.id||(r.file&&r.file.id));if(!id)throw new Error('IDを取得できません');gdChoose(id,n)}catch(e){toast('フォルダを作れませんでした（'+(e.code||e.message||e)+'）')}});
 $('#pvClose').addEventListener('click',()=>{$('#pv').hidden=true});
-$('#pvPdf').addEventListener('click',()=>{$('#pv').hidden=true;xFmts='pdf';LS.set('mq.xFmts',xFmts);askExport()});
+$('#pvZoom').addEventListener('change',()=>{LS.set('mq.pvZoom',$('#pvZoom').value);drawPreview()});
+$('#pvKind').addEventListener('change',()=>{LS.set('mq.pvKind',$('#pvKind').value);preview($('#pvKind').value)});
+window.addEventListener('resize',()=>{if(!$('#pv').hidden&&$('#pvZoom').value==='fit')drawPreview()});
+$('#pvPrint').addEventListener('click',()=>{const doc=document;doc.body.classList.add('pvprint');const t0=doc.title;doc.title=(typeof baseName==='function'?baseName(Q()):t0);
+ const done=()=>{doc.body.classList.remove('pvprint');doc.title=t0;window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>{window.print();setTimeout(done,1500)},50)});
+$('#pvPdf').addEventListener('click',()=>{$('#pv').hidden=true;askExport()});
 $('#bExp').addEventListener('click',()=>saveFile(`見積バックアップ_${today()}.json`,new Blob([JSON.stringify({app:'multi-currency-quote',v:1,quotes,settings},null,1)],{type:'application/json'})));
 $('#bImpB').addEventListener('click',()=>$('#bImp').click());
 $('#bImp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const L=Array.isArray(j)?j:j.quotes;if(!Array.isArray(L))throw 0;let n=0;
@@ -1071,7 +1080,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v31';
+const APP_VER='mq-v32';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
