@@ -878,7 +878,8 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
   if(internal){num(tot,'K'+r,sh?{formula:`${sh}!L${subRows[i]}`,result:kc.cost}:kc.cost);num(tot,'L'+r,{formula:`H${r}-K${r}`,result:kc.amt-kc.cost});pctc(tot,'M'+r,{formula:`IF(H${r}=0,"",L${r}/H${r})`})}
   H(tot,r+1,16);r+=2});
  const lastCat=Math.max(21,r-1),mr=r;H(tot,mr,33.75);
- put(tot,'C'+mr,q.mgLabel||t.mg,{},{horizontal:'center'});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
+ put(tot,'C'+mr,q.mgLabel||t.mg,{},{horizontal:'center'});
+ (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{const c=tot.getCell(col+mr);c.border={...(c.border||{}),top:{style:'thin',color:{argb:'FF000000'}}}});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
  num(tot,'H'+mr,{formula:`ROUND(SUM(H21:H${lastCat})*E${mr},${d})`,result:k.mg});
  if(internal){num(tot,'K'+mr,0);num(tot,'L'+mr,{formula:`H${mr}-K${mr}`,result:k.mg})}
  let dr=mr;if(k.disc){dr=mr+1;H(tot,dr,33.75);put(tot,'C'+dr,t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''),{},{horizontal:'center'});
@@ -948,7 +949,7 @@ async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=tr
 const loadScript=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('ライブラリを読み込めません'));document.head.appendChild(s)});
 async function loadPDFLibs(){if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
 const PCSS=`.pg{width:794px;height:1123px;background:#fff;color:#000;font-family:"A-OTF 新ゴ Pro M","A-OTF Shin Go Pro M","ShinGoPro-Medium","Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;font-size:12px;line-height:1.45;padding:44px 34px 0;box-sizing:border-box;position:relative;overflow:hidden;text-spacing-trim:space-all;font-kerning:none}
-.pg *{box-sizing:border-box}.pg .bar{height:4px;background:#5a3778;margin:0 -10px}
+.pg *{box-sizing:border-box}.pg tr.mgr td{border-top:1px solid #000}.pg .bar{height:4px;background:#5a3778;margin:0 -10px}
 .pg .hd{display:flex;justify-content:space-between;align-items:flex-start;padding:4px 30px 0}
 .pg .ja{font-size:11px;margin-top:22px}.pg .est{width:360px;height:auto;display:block;margin:2px 0 6px}
 .pg .to{font-size:19px;font-weight:500}.pg .gr{font-size:11px;margin-top:4px}
@@ -975,7 +976,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
    c.rows.forEach((r,j)=>{const kr=kc.rows[j];if(!String(r.item||'').trim()&&!String(r.desc||'').trim()&&!kr.amt)return;
     rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(r.desc||'')}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.amt)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
    });
-  rows.push(`<tr style="height:46px"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
+  rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
  const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
@@ -1375,7 +1376,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v49';
+const APP_VER='mq-v50';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
