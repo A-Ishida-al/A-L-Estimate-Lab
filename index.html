@@ -815,7 +815,7 @@ const nfBig=S=>{const z=DEC[S]?'#,##0.00':'#,##0';return `"${SYM[S]}"${z};[Red]"
 const jpDate=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${+m[1]}/${+m[2]}/${+m[3]}`:String(s||'')};
 const wlen=s=>[...String(s||'')].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?2:1),0);
 const lines=(s,cap)=>String(s||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(wlen(l)/cap)),0);
-function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,d=DEC[S],nr=nfRow(S),th=(+settings.threshold||0)/100,is=settings.issuer;
+function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,d=DEC[S],nr=nfRow(S),th=(+settings.threshold||0)/100,is=settings.issuer;
  const used=wb._used||(wb._used=[]),sn=n=>{let b=String(n||'Sheet').replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28-suf.length)||'Sheet',x=b+suf,i=2;while(used.includes(x.toLowerCase()))x=b+'_'+(i++)+suf;used.push(x.toLowerCase());return x};
  if(!wb._img)wb._img={est:wb.addImage({base64:IMG_EST,extension:'png'}),logo:wb.addImage({base64:IMG_LOGO,extension:'png'})};
  const manNote=man?'【手動レートで計算】'+man.used.map(c=>rateTxt(c,man.R(c))).join('　'):'';
@@ -857,7 +857,8 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  const tot=wb.addWorksheet(sn(t.tot));
  const subRows=[];
  /* 詳細ページ（2P目以降）を作らないカテゴリは社外用ではシートを作らない。社内用は原価確認のため常に作る */
- const sheets=q.cats.map(c=>(internal||dtlOn(q,c))?wb.addWorksheet(sn(c.name)):null);
+ /* lean（社外用＋社内用を1ファイル）：カテゴリのシートは詳細ページを作るときだけ */
+ const sheets=q.cats.map(c=>((internal&&!lean)||dtlOn(q,c))?wb.addWorksheet(sn(c.name)):null);
  let pgc=2;const pno=sheets.map(w=>w?pgc++:null);
  q.cats.forEach((c,i)=>{const ws=sheets[i],kc=k.cats[i];if(!ws)return;head(ws,c.name,c.note);if(internal)ihead(ws,[t.cost,t.costT,t.pr,t.tg,t.m]);
   let r=21;const first=21;
@@ -914,7 +915,8 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  tot.pageSetup.printArea=`A1:J${mr2+2}`;
  if(internal){num(tot,'K'+sr,{formula:`SUM(K21:K${dr})`,result:k.cc});num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.pr});
   pctc(tot,'M'+sr,{formula:`IF(H${sr}=0,"",L${sr}/H${sr})`,result:k.m??''},{bold:true});tot.addConditionalFormatting(badRule(`M${sr}`));
-  /* 為替レート */
+  /* 為替レート（1ファイルにまとめるときは、外貨を使っていなければシートを作らない） */
+  if(lean&&!usedCur(q).length){put(tot,'K'+(xr+4),t.prj,{bold:true});num(tot,'L'+(xr+4),k.prJ,XF.JPY,{bold:true});return}
   const rs=wb.addWorksheet(sn(t.rt));rs.views=[{showGridLines:false}];rs.getColumn('A').width=10;['B','C','D'].forEach(x=>rs.getColumn(x).width=18);rs.getColumn('E').width=56;
   put(rs,'A1',t.rt+(man?'（手動入力）':''),{size:14,bold:true});
   (man?['通貨','計算レート（手動）','','','備考']:['通貨','仲値（TTM）','上乗せ','計算レート','備考']).forEach((v,i)=>put(rs,'ABCDE'[i]+3,v,{bold:true}));
@@ -959,8 +961,8 @@ const filePart=(q,f,internal,man)=>({base:baseName(q),tail:internal==='set'?' �
 async function xlsxBlob(internal,man){await loadXL();const wb=new ExcelJS.Workbook();wb.creator=settings.issuer.company||'';wb.calcProperties.fullCalcOnLoad=true;
  /* 社外用は手動レートのシートだけ（先方に2種類の見積を渡さない）。社内用は正規＋手動を併記 */
  if(internal==='set'){/* 1ファイルにまとめる：社外用のシートの後に社内用のシート */
-  if(man){buildInto(wb,false,man.R,'',man);buildInto(wb,true,rStd,'（社内用）',null);buildInto(wb,true,man.R,'（社内用・手動）',man)}
-  else{buildInto(wb,false,rStd,'',null);buildInto(wb,true,rStd,'（社内用）',null)}}
+  if(man){buildInto(wb,false,man.R,'',man,true);buildInto(wb,true,rStd,'（社内用）',null,true);buildInto(wb,true,man.R,'（社内用・手動）',man,true)}
+  else{buildInto(wb,false,rStd,'',null,true);buildInto(wb,true,rStd,'（社内用）',null,true)}}
  else if(man&&!internal)buildInto(wb,false,man.R,'',man);else{buildInto(wb,internal,rStd,'',null);if(man)buildInto(wb,internal,man.R,'（手動レート）',man)}
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=true;btn.disabled=true;btn.textContent='作成中…';
@@ -1437,7 +1439,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v65';
+const APP_VER='mq-v66';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
