@@ -168,7 +168,7 @@ body[data-tab=budget] #roBar,body[data-tab=list] #roBar,.tpanel[hidden],body[dat
 .catnote{flex:1 1 100%;font-size:14px;min-height:38px;background:transparent;border-style:dashed;color:var(--ink)}
 .catnote:not(:placeholder-shown){border-style:solid;background:var(--card);font-weight:600}
 .sh{font-size:15px;margin:20px 0 8px}.tags{display:flex;flex-wrap:wrap;gap:8px}
-.tag{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding-left:12px;font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;white-space:nowrap}.tag:has(button){padding-right:0}
 .tag button{min-height:36px;width:36px;padding:0;border:0;background:transparent;font-size:16px}
 .catamt{font-size:14px;color:var(--mut)}
 .dtl{font-size:13px;font-weight:600;color:var(--emd);white-space:nowrap}.dtl input{width:18px;height:18px;min-height:18px}
@@ -1385,7 +1385,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v55';
+const APP_VER='mq-v56';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
