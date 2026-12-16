@@ -965,7 +965,7 @@ async function xlsxBlob(internal,man){await loadXL();const wb=new ExcelJS.Workbo
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=true;btn.disabled=true;btn.textContent='作成中…';
  try{const q=Q(),jobs=[];for(const f of fmtList())for(const k of kindList())jobs.push({f,k,part:filePart(q,f,k,man)});
-  const ver=await pickVersion(jobs.map(j=>j.part));
+  const ver=xNo||1;
   for(const j of jobs){btn.textContent=`作成中…（${j.f==='pdf'?'PDF':'Excel'}・${j.k==='set'?'社外用＋社内用':j.k?'社内用':'社外用'}）`;
    let blob;if(j.f==='pdf'){await loadPDFLibs();blob=await buildPDF(man?man.R:rStd,j.k,man)}else blob=await xlsxBlob(j.k,man);
    const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false){done=false;break}}
@@ -1137,7 +1137,9 @@ const idb={open(){return new Promise((ok,ng)=>{const r=indexedDB.open('estilab',
 const destName=()=>{const m=driveMode(),d=settings.drive;return m==='mcp'?(d.mcp&&d.mcp.name)||'':m==='fs'?(fsHandle&&fsHandle.name)||'':''};
 function fileRow(){const q=Q();return `<div class="xfn"><span class="lb">ファイル名</span><span class="fx">${esc(fixedName(q))}</span><input id="fnNote" value="${esc(q.fileNote||'')}" placeholder="自由入力（任意）例：追加分" aria-label="ファイル名の追記"></div>
  <p class="hint xfp" id="fnPrev">${esc(fnPreview())}</p>${fullTitle(q)?'':'<p class="xw">案件名が空欄です。「見積情報」で案件名を入れてください。</p>'}`}
-function fnPreview(){const q=Q(),n=[];for(const f of fmtList())for(const k of kindList()){const p=filePart(q,f,k,false);n.push(p.base+p.tail+p.ext)}return `保存名：${n.join(' ／ ')}（同じ名前があれば _v2…）`}
+/* ファイル名の _v は見積書No.に合わせる（No.1は付けない／No.2→_v2） */
+const curNo=()=>{const i=$('#xNoIn'),v=Math.floor(+(i?i.value:xNo||1));return v>=1?v:1};
+function fnPreview(){const q=Q(),n=[],v=curNo();for(const f of fmtList())for(const k of kindList())n.push(withV(filePart(q,f,k,false),v));return `保存名：${n.join(' ／ ')}`}
 function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt fm-${v}"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div><div class="xk" id="xPackRow" role="radiogroup" aria-label="まとめ方"${xKinds==='both'?'':' hidden'}><span class="lb">まとめ方</span>${[['sep','別ファイル'],['one','1ファイルにまとめる']].map(([v,l])=>`<label class="kopt"><input type="radio" name="xp" value="${v}"${xPack===v?' checked':''}> ${l}</label>`).join('')}</div>`}
 function driveRow(){const m=driveMode(),d=settings.drive;
  if(!m)return `<div class="xdr"><span>Googleドライブ保存：この環境では使えません（端末にダウンロードします）</span></div>`;
@@ -1168,7 +1170,7 @@ async function driveSave(name,blob){const m=driveMode(),d=settings.drive;
   await writeDir(fsHandle,name,blob);return fsHandle.name}
  throw new Error('この環境では使えません')}
 /* フォルダに書き込む（同じ名前があれば _v2, _v3…） */
-async function writeDir(h,name,blob){let fn=name,i=2;const dot=name.lastIndexOf('.');for(;;){try{await h.getFileHandle(fn);fn=name.slice(0,dot)+`_v${i++}`+name.slice(dot)}catch(e){break}}
+async function writeDir(h,name,blob){const fn=name;
  const fh=await h.getFileHandle(fn,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return fn}
 /* 書き出しのたびに選ぶ保存先（ドライブ保存がオフのとき） */
 let oneDir=null,oneFile=null,xDest=LS.get('mq.xDest','pick');if(!['dl','pick'].includes(xDest))xDest='pick';
@@ -1180,7 +1182,7 @@ const updDestRow=()=>{const r=$('#xDestRow');if(r)r.hidden=!destOn();const h=$('
 /* 1ファイルなら「名前を付けて保存」（ダウンロードフォルダも選べる）、2ファイル以上ならフォルダを選ぶ */
 async function pickOneDir(){oneDir=null;oneFile=null;if(!askEach())return true;
  try{if(xCount()===1){const q=Q(),pt=filePart(q,fmtList()[0],kindList()[0],null),ext=pt.ext;
-   oneFile=await window.showSaveFilePicker({id:'estilab-dl',startIn:'downloads',suggestedName:pt.base+pt.tail+ext,types:[ext==='.pdf'?{description:'PDF',accept:{'application/pdf':['.pdf']}}:{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]})}
+   oneFile=await window.showSaveFilePicker({id:'estilab-dl',startIn:'downloads',suggestedName:withV(pt,curNo()),types:[ext==='.pdf'?{description:'PDF',accept:{'application/pdf':['.pdf']}}:{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]})}
   else oneDir=await window.showDirectoryPicker({id:'estilab-dl',mode:'readwrite',startIn:'downloads'});return true}
  catch(e){oneDir=null;oneFile=null;if(e&&e.name==='AbortError'){toast('書き出しをやめました');return false}return true}}
 async function saveOut(name,blob,multi){const d=settings.drive;
@@ -1222,12 +1224,13 @@ function askExport(){xUsed=usedCur(Q());
  $('#xbody').innerHTML=noRow+kindRow()+fileRow()+driveRow()+destRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
  <ul class="xd">${xUsed.map(c=>`<li>${c}：三菱UFJ銀行 ${esc(rates.date)} の仲値 ${fmtN(+(ttm(c)*UNIT(c)).toFixed(4))}円 ＋ 上乗せ ${fmtN(+((settings.buffer[c]||0)*UNIT(c)).toFixed(4))}円</li>`).join('')}</ul>${rates.ok?'':'<p class="xw">※最新の三菱UFJレートを確認できていません。日付を確認してください。</p>'}`);
  $('#xbtns').innerHTML=!xUsed.length?'<button class="pri" data-x="yes">書き出す</button><button data-x="cancel">キャンセル</button>':'<button class="pri" data-x="yes">はい（このまま書き出す）</button><button data-x="no">いいえ（レートを入力する）</button><button data-x="cancel">キャンセル</button>';
- $('#xdlg').hidden=false;$('#xbtns button').focus()}
+ $('#xdlg').hidden=false;{const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview()}$('#xbtns button').focus()}
 function askManual(){$('#xbody').innerHTML=`<p>計算に使うレートを入力してください。</p><ul class="xd">${kindList().map(k=>k?'<li>社内用：Excelは正規レートのシートに「（手動レート）」のシートを追加、PDFは入力したレートで計算します</li>':'<li>社外用：入力したレートで計算した見積<b>だけ</b>を書き出します（正規レートは入りません）</li>').join('')}</ul>`+xUsed.map(c=>`<label class="xr"><span>${SYM[c]}${UNIT(c)} =</span><input data-xr="${c}" type="number" inputmode="decimal" step="any" value="${+(rStd(c)*UNIT(c)).toFixed(4)}"><span>円</span></label>`).join('')+'<p class="xw" id="xerr"></p>';
  $('#xbtns').innerHTML='<button class="pri" data-x="manual">このレートで書き出す</button><button data-x="back">戻る</button><button data-x="cancel">キャンセル</button>';
  const f=$('#xbody input');f&&(f.focus(),f.select())}
 $('#xdlg').addEventListener('input',e=>{if(e.target.id==='fnNote'){const q=Q();if(CLOUD&&!canEdit(q)){q.fileNote=e.target.value;$('#fnPrev').textContent=fnPreview();return}q.fileNote=e.target.value;q.updated=Date.now();persist();$('#fnPrev').textContent=fnPreview()}});
 $('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);updDestRow();const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xd'){xDest=e.target.value;LS.set('mq.xDest',xDest);updDestRow();return}if(e.target.name==='xp'){xPack=e.target.value;LS.set('mq.xPack',xPack);updDestRow();const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);updDestRow();const pr=$('#xPackRow');if(pr)pr.hidden=xKinds!=='both';const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow();updDestRow()}});
+$('#xdlg').addEventListener('input',e=>{if(e.target.id==='xNoIn'){const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview()}});
 function takeNo(){const i=$('#xNoIn');if(!i)return true;const v=Math.floor(+i.value);if(!(v>=1)){toast('見積書No.は1以上の数字で入れてください');i.focus();return false}xNo=v;return true}
 $('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;xNo=null;return}if(!b)return;const x=b.dataset.x;
  if(x==='cancel'){$('#xdlg').hidden=true;xNo=null}
@@ -1434,7 +1437,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v64';
+const APP_VER='mq-v65';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
