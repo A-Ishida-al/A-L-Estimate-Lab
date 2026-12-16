@@ -213,7 +213,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 #gd{position:fixed;inset:0;z-index:60;background:rgba(4,20,13,.55);display:grid;place-items:center;padding:16px}
 .gdl{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}.gdl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .gdl li span{display:block;font-size:12px;color:var(--mut)}.gdl li button{min-height:38px;flex:none}
-.xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk[hidden]{display:none}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
+.xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk[hidden]{display:none}.xk .hint{flex-basis:100%;margin:0;font-size:12px}.xk .hint[hidden]{display:none}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
 .kopt.fm-xlsx{--fc:#107c41}.kopt.fm-pdf{--fc:light-dark(#c4262e,#e5484d)}.kopt.fm-both{--fc:light-dark(#6b4fa8,#9d83e0)}
 .kopt[class*=fm-]{border-color:color-mix(in srgb,var(--fc) 45%,transparent)}.kopt[class*=fm-] input{accent-color:var(--fc)}
 .kopt[class*=fm-]:has(input:checked){border-color:var(--fc);background:color-mix(in srgb,var(--fc) 18%,transparent)}
@@ -970,7 +970,7 @@ async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=tr
    let blob;if(j.f==='pdf'){await loadPDFLibs();blob=await buildPDF(man?man.R:rStd,j.k,man)}else blob=await xlsxBlob(j.k,man);
    const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false){done=false;break}}
   if(done&&xNo&&!(CLOUD&&!canEdit(q))){q.estNo=xNo;delete q.importBase;commit(false)}}
- catch(e){done=false;toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old;xNo=null;oneDir=null}}
+ catch(e){done=false;toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old;xNo=null;oneDir=null;oneFile=null}}
 /* ---------- PDF（社外用・見積フォーマットの形） ---------- */
 const loadScript=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('ライブラリを読み込めません'));document.head.appendChild(s)});
 async function loadPDFLibs(){if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
@@ -1142,7 +1142,7 @@ function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"
 function driveRow(){const m=driveMode(),d=settings.drive;
  if(!m)return `<div class="xdr"><span>Googleドライブ保存：この環境では使えません（端末にダウンロードします）</span></div>`;
  const nm=destName();
- return `<div class="xdr"><label class="ck"><input type="checkbox" id="drvOn"${d.on?' checked':''}> Googleドライブに保存</label><span class="dst">${d.on?(nm?'保存先：<b>'+esc(nm)+'</b>':'<b class="w">保存先が未設定です</b>'):(fsOK()?'オフ（書き出すときに保存先を選ぶ）':'オフ（端末にダウンロード）')}</span><button type="button" data-x="drvchg">${nm?'変更':'保存先を選ぶ'}</button></div>`}
+ return `<div class="xdr"><label class="ck"><input type="checkbox" id="drvOn"${d.on?' checked':''}> Googleドライブに保存</label><span class="dst">${d.on?(nm?'保存先：<b>'+esc(nm)+'</b>':'<b class="w">保存先が未設定です</b>'):(fsOK()?'オフ':'オフ（端末にダウンロード）')}</span><button type="button" data-x="drvchg">${nm?'変更':'保存先を選ぶ'}</button></div>`}
 function renderDriveSet(){const m=driveMode(),d=settings.drive,el=$('#drvSet');if(!el)return;
  el.innerHTML=!m?'<p class="hint">この環境ではGoogleドライブに直接保存できません。Claude上のページ（Googleドライブのコネクタを接続）か、PCのChromeで開いたアプリ版で使えます。</p>':
  `<label class="ck"><input type="checkbox" id="drvOn2"${d.on?' checked':''}> 書き出したファイルをGoogleドライブに自動保存する</label>
@@ -1171,10 +1171,21 @@ async function driveSave(name,blob){const m=driveMode(),d=settings.drive;
 async function writeDir(h,name,blob){let fn=name,i=2;const dot=name.lastIndexOf('.');for(;;){try{await h.getFileHandle(fn);fn=name.slice(0,dot)+`_v${i++}`+name.slice(dot)}catch(e){break}}
  const fh=await h.getFileHandle(fn,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return fn}
 /* 書き出しのたびに選ぶ保存先（ドライブ保存がオフのとき） */
-let oneDir=null;
-const askEach=()=>fsOK()&&!(settings.drive.on&&driveMode()&&destName());
-async function pickOneDir(){if(!askEach())return true;try{oneDir=await window.showDirectoryPicker({id:'estilab-dl',mode:'readwrite',startIn:'downloads'});return true}catch(e){oneDir=null;if(e&&e.name==='AbortError'){toast('書き出しをやめました');return false}return true}}
+let oneDir=null,oneFile=null,xDest=LS.get('mq.xDest','pick');if(!['dl','pick'].includes(xDest))xDest='pick';
+const destOn=()=>fsOK()&&!(settings.drive.on&&driveMode()&&destName());
+const askEach=()=>destOn()&&xDest==='pick';
+const xCount=()=>fmtList().length*kindList().length;
+function destRow(){if(!fsOK())return '';return `<div class="xk" id="xDestRow"${destOn()?'':' hidden'} role="radiogroup" aria-label="保存先"><span class="lb">保存先</span>${[['dl','ダウンロードフォルダ'],['pick','書き出すときに選ぶ']].map(([v,l])=>`<label class="kopt"><input type="radio" name="xd" value="${v}"${xDest===v?' checked':''}> ${l}</label>`).join('')}<span class="hint" id="xDestHint"${xDest==='pick'&&xCount()>1?'':' hidden'}>2ファイル以上のときは、ダウンロードフォルダの中のフォルダを選んでください</span></div>`}
+const updDestRow=()=>{const r=$('#xDestRow');if(r)r.hidden=!destOn();const h=$('#xDestHint');if(h)h.hidden=!(xDest==='pick'&&xCount()>1)};
+/* 1ファイルなら「名前を付けて保存」（ダウンロードフォルダも選べる）、2ファイル以上ならフォルダを選ぶ */
+async function pickOneDir(){oneDir=null;oneFile=null;if(!askEach())return true;
+ try{if(xCount()===1){const q=Q(),pt=filePart(q,fmtList()[0],kindList()[0],null),ext=pt.ext;
+   oneFile=await window.showSaveFilePicker({id:'estilab-dl',startIn:'downloads',suggestedName:pt.base+pt.tail+ext,types:[ext==='.pdf'?{description:'PDF',accept:{'application/pdf':['.pdf']}}:{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]})}
+  else oneDir=await window.showDirectoryPicker({id:'estilab-dl',mode:'readwrite',startIn:'downloads'});return true}
+ catch(e){oneDir=null;oneFile=null;if(e&&e.name==='AbortError'){toast('書き出しをやめました');return false}return true}}
 async function saveOut(name,blob,multi){const d=settings.drive;
+ if(oneFile){try{const w=await oneFile.createWritable();await w.write(blob);await w.close();toast(`保存しました：${oneFile.name}`);logExported(name);oneFile=null;return true}
+  catch(e){oneFile=null;toast('選んだ場所に保存できませんでした。ダウンロードに切り替えます');await new Promise(r=>setTimeout(r,1500))}}
  if(oneDir){try{const fn=await writeDir(oneDir,name,blob);toast(`「${oneDir.name}」に保存しました：${fn}`);logExported(name);if(multi)await new Promise(r=>setTimeout(r,300));return true}
   catch(e){toast('選んだフォルダに保存できませんでした。ダウンロードに切り替えます');await new Promise(r=>setTimeout(r,1500))}}
  if(d.on&&driveMode()&&destName()){try{const where=await driveSave(name,blob);toast(`Googleドライブ「${where}」に保存しました：${name}`);if(multi)await new Promise(r=>setTimeout(r,400));return true}
@@ -1208,7 +1219,7 @@ let xMode='all';const runExport=man=>exportAll(man);
 function askExport(){xUsed=usedCur(Q());
  $('#xh').textContent='Export（書き出し）';
  {const pl=noPlan(Q());var noRow=`<div class="xno"><span class="lb">見積書No.</span><input id="xNoIn" type="number" min="1" step="1" inputmode="numeric" value="${xNo||pl.no}" aria-label="見積書No."><span class="hint">${esc(pl.why)}</span></div>`}
- $('#xbody').innerHTML=noRow+kindRow()+fileRow()+driveRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
+ $('#xbody').innerHTML=noRow+kindRow()+fileRow()+driveRow()+destRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
  <ul class="xd">${xUsed.map(c=>`<li>${c}：三菱UFJ銀行 ${esc(rates.date)} の仲値 ${fmtN(+(ttm(c)*UNIT(c)).toFixed(4))}円 ＋ 上乗せ ${fmtN(+((settings.buffer[c]||0)*UNIT(c)).toFixed(4))}円</li>`).join('')}</ul>${rates.ok?'':'<p class="xw">※最新の三菱UFJレートを確認できていません。日付を確認してください。</p>'}`);
  $('#xbtns').innerHTML=!xUsed.length?'<button class="pri" data-x="yes">書き出す</button><button data-x="cancel">キャンセル</button>':'<button class="pri" data-x="yes">はい（このまま書き出す）</button><button data-x="no">いいえ（レートを入力する）</button><button data-x="cancel">キャンセル</button>';
  $('#xdlg').hidden=false;$('#xbtns button').focus()}
@@ -1216,12 +1227,12 @@ function askManual(){$('#xbody').innerHTML=`<p>計算に使うレートを入力
  $('#xbtns').innerHTML='<button class="pri" data-x="manual">このレートで書き出す</button><button data-x="back">戻る</button><button data-x="cancel">キャンセル</button>';
  const f=$('#xbody input');f&&(f.focus(),f.select())}
 $('#xdlg').addEventListener('input',e=>{if(e.target.id==='fnNote'){const q=Q();if(CLOUD&&!canEdit(q)){q.fileNote=e.target.value;$('#fnPrev').textContent=fnPreview();return}q.fileNote=e.target.value;q.updated=Date.now();persist();$('#fnPrev').textContent=fnPreview()}});
-$('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xp'){xPack=e.target.value;LS.set('mq.xPack',xPack);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);const pr=$('#xPackRow');if(pr)pr.hidden=xKinds!=='both';const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()}});
+$('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);updDestRow();const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xd'){xDest=e.target.value;LS.set('mq.xDest',xDest);updDestRow();return}if(e.target.name==='xp'){xPack=e.target.value;LS.set('mq.xPack',xPack);updDestRow();const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);updDestRow();const pr=$('#xPackRow');if(pr)pr.hidden=xKinds!=='both';const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow();updDestRow()}});
 function takeNo(){const i=$('#xNoIn');if(!i)return true;const v=Math.floor(+i.value);if(!(v>=1)){toast('見積書No.は1以上の数字で入れてください');i.focus();return false}xNo=v;return true}
 $('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;xNo=null;return}if(!b)return;const x=b.dataset.x;
  if(x==='cancel'){$('#xdlg').hidden=true;xNo=null}
  else if(x==='yes'){if(!takeNo())return;if(!await pickOneDir())return;await drivePerm();$('#xdlg').hidden=true;runExport(null)}
- else if(x==='drvchg'){pickDrive().then(()=>{const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()})}
+ else if(x==='drvchg'){pickDrive().then(()=>{const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow();updDestRow()})}
  else if(x==='no'){if(!takeNo())return;askManual()}
  else if(x==='back')askExport();
  else if(x==='manual'){if(askEach()){const m0=[...document.querySelectorAll('[data-xr]')].every(i=>+i.value>0);if(!m0){$('#xerr').textContent='0より大きい数字を入力してください';return}if(!await pickOneDir())return}await drivePerm();const m={};let bad=false;document.querySelectorAll('[data-xr]').forEach(i=>{const v=+i.value;if(!(v>0))bad=true;m[i.dataset.xr]=v/UNIT(i.dataset.xr)});
@@ -1423,7 +1434,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v63';
+const APP_VER='mq-v64';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
