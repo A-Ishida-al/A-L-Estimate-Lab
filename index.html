@@ -360,7 +360,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 
 <div class="tpanel" id="pItems" role="tabpanel" aria-labelledby="tabItems">
 <section class="band">
- <div class="bh"><h2>明細</h2><span id="curNote"></span><span class="dall">詳細ページ：<button type="button" data-act="dtlall" data-v="1">すべて作る</button><button type="button" data-act="dtlall" data-v="0">すべて作らない</button></span></div>
+ <div class="bh"><h2>明細</h2><span id="curNote"></span><span class="dall">カテゴリ別の詳細ページ：<button type="button" data-act="dtlall" id="bDtl">作成</button></span></div>
  <div id="cats"></div>
  <button class="add big" id="bAddCat">＋ カテゴリを追加</button>
  <button class="add big" id="bPaste" hidden style="margin-top:8px"></button>
@@ -458,12 +458,12 @@ let curId=LS.get('mq.cur',null);
 let undoSnap=null,hosted=false;
 
 const R=(item,desc,days,qty,price,pc,cost,cc)=>({id:uid(),item,desc,days,qty,price,pc,cost,cc});
-function sampleQuote(){return{id:uid(),title:'（サンプル）イベント運営',client:'株式会社サンプル',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:114750,markup:20,memo:'概算見積です。\n詳細決定後再見積もりいたします。',updated:Date.now(),cats:[
+function sampleQuote(){return{id:uid(),dv:1,title:'（サンプル）イベント運営',client:'株式会社サンプル',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:114750,markup:20,memo:'概算見積です。\n詳細決定後再見積もりいたします。',updated:Date.now(),cats:[
  {id:uid(),name:'運営制作費',rows:[R('運営費','運営マニュアル費',1,1,150000,'JPY',0,'JPY'),R('','運営ディレクター',4,1,50000,'JPY',40000,'JPY'),R('','運営AD',4,1,35000,'JPY',30000,'JPY'),R('','運営スタッフ',4,7,25000,'JPY',23000,'JPY'),R('制作費','誘導サイン',1,1,100000,'JPY',10000,'JPY'),R('','運営備品',1,1,100000,'JPY',50000,'JPY'),R('','車両代',4,2,30000,'JPY',30000,'JPY')]},
  {id:uid(),name:'ラウンジ費',rows:[R('進行台本費','打合せ含む',1,1,150000,'JPY',0,'JPY'),R('人件費','進行AD',1,2,30000,'JPY',25000,'JPY'),R('','音響オペレーター（現地）',1,1,50000,'JPY',280,'EUR'),R('機材費','持ち込み機材費',1,1,100000,'JPY',0,'JPY')]},
  {id:uid(),name:'美術費',rows:[R('','',1,1,'','JPY','','JPY')]},
  {id:uid(),name:'キャスティング費',rows:[R('','',1,1,'','JPY','','JPY')]}]}}
-function blankQuote(){return{id:uid(),product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
+function blankQuote(){return{id:uid(),dv:1,product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
  cats:['運営制作費','ラウンジ費','美術費','キャスティング費'].map(n=>({id:uid(),name:n,rows:[R('','',1,1,'','JPY','','JPY')]}))}}
 if(!Array.isArray(quotes)||!quotes.length)quotes=[sampleQuote()];
 if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;
@@ -471,6 +471,8 @@ let localQuotes=null;if(CLOUD){localQuotes=LS.get('mq.quotes',[])||[];quotes=[bl
 /* 書き出し・ファイル名に使う案件名：製品名があれば【製品名】案件名 */
 const fullTitle=q=>{const p=String(q.product||'').trim(),t=String(q.title||'').trim();return p?`【${p}】${t}`:t};
 /* 以前の見積（案件名に【製品名】が入っている）は、開いたときに製品名と案件名に分ける */
+/* 詳細ページは「作成」を押したカテゴリだけ。以前の見積（未指定＝作る扱いだった）はそのままの見た目を保つ */
+function fixDetail(q){if(!q||q.dv)return;(q.cats||[]).forEach(c=>{if(c.detail===undefined)c.detail=true});q.dv=1}
 function splitProd(q){if(q.product!==undefined)return;const m=String(q.title||'').match(/^\s*【([^】]+)】\s*(.*)$/);q.product=m?m[1].trim():'';if(m)q.title=m[2]}
 /* 金額の欄：打ち込んだ時点で3桁ごとにカンマ。保存する値はカンマなしの数字 */
 const craw=v=>{const t=String(v??'').normalize('NFKC').replace(/[^\d.\-]/g,'');return t};
@@ -480,7 +482,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.cl
  const pos=el.selectionStart??el.value.length,before=el.value.slice(0,pos).replace(/[^\d.\-]/g,'').length,nv=cfmt(el.value);if(nv===el.value)return;el.value=nv;
  let k=0,c=0;while(c<nv.length&&k<before){if(/[\d.\-]/.test(nv[c]))k++;c++}try{el.setSelectionRange(c,c)}catch(x){}},true);
 document.addEventListener('compositionend',e=>{const el=e.target;if(el.classList&&el.classList.contains('amt')){el.value=cfmt(el.value);el.dispatchEvent(new Event('input',{bubbles:true}))}},true);
-const Q=()=>{const q=quotes.find(x=>x.id===curId);if(q)splitProd(q);return q};
+const Q=()=>{const q=quotes.find(x=>x.id===curId);if(q){splitProd(q);fixDetail(q)}return q};
 
 /* 売値はTTB、原価はTTSで円にし、提出通貨へはTTBで戻す（提出通貨で受け取った額を円にするレート） */
 /* 計算レート＝三菱UFJの仲値（TTM）＋通貨ごとの上乗せ。売値・原価とも同じレート */
@@ -517,8 +519,9 @@ function rowH(r,ci,ri){const n=(f,v)=>f==='price'||f==='cost'?`<input class="amt
 <div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small></div>
 <div class="c-m"><span class="ml">利益率</span><span class="chip" data-o="m${ci}_${ri}"></span></div>
 <button class="ib c-del" data-act="delrow" title="行を削除" aria-label="行を削除">×</button></div>`}
-function renderCats(){const q=Q();$('#cats').innerHTML=q.cats.map((c,ci)=>`<section class="cat" data-ci="${ci}">
-<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><button type="button" class="accbtn" aria-label="科目の候補をすべて表示" aria-haspopup="listbox">科目 ▾</button></div><label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail!==false?' checked':''}> 詳細ページ</label><span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
+function updDtlBtn(){const q=Q(),bd=$('#bDtl');if(!bd||!q)return;const all=q.cats.length&&q.cats.every(c=>c.detail===true);bd.textContent=all?'作成しない':'作成';bd.classList.toggle('pri',!all)}
+function renderCats(){const q=Q();updDtlBtn();$('#cats').innerHTML=q.cats.map((c,ci)=>`<section class="cat" data-ci="${ci}">
+<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><button type="button" class="accbtn" aria-label="科目の候補をすべて表示" aria-haspopup="listbox">科目 ▾</button></div><label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail===true?' checked':''}> 詳細ページ</label><span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
 <div class="catbtn"><button class="ib cp" data-act="copycat" title="このカテゴリをコピー（自分の見積に貼り付けできます）" aria-label="カテゴリをコピー">⧉</button><button class="ib" data-act="up" title="上へ移動" aria-label="上へ移動"${ci?'':' disabled'}>↑</button><button class="ib" data-act="delcat" title="カテゴリを削除" aria-label="カテゴリを削除">×</button></div>
 <input class="catnote" data-cf="note" value="${esc(c.note)}" placeholder="補足（任意）例：但し破損等の保証は別途費用が必須／人件費込み" aria-label="カテゴリの補足"></div>
 <div class="rows"><div class="rh"><span>PRODUCT<small>（項目）</small></span><span>DESCRIPTION<small>（内容）</small></span><span>DATE<small>（日数）</small></span><span>Q'TY<small>（数量）</small></span><span>PRICE<small>（単価）</small></span><span>原価</span><span>AMOUNT<small>（金額）</small></span><span>利益率</span><span></span></div>
@@ -559,7 +562,7 @@ function renderRates(){$('#rgrid').innerHTML=`<div class="rr rrh"><span>通貨</
  else{s.dataset.s='bad';s.textContent=(navigator.onLine===false?'オフラインのため、':'')+'最新の三菱UFJレートを読み込めませんでした。'+(rates.kind==='mufg'?`${rates.date} の三菱UFJレートで計算しています。`:`組み込みの三菱UFJレート（${rates.date}）で計算しています。`)+(hosted?'':'（自動更新はGitHubで公開したアプリ版で動きます）')}}
 function setO(k,t,s){const e=document.querySelector(`[data-o="${k}"]`);if(!e)return;e.textContent=t;if(s!==undefined)e.dataset.s=s}
 
-function refresh(){const q=Q(),k=calc(q),S=q.sub,th=+settings.threshold;
+function refresh(){updDtlBtn();const q=Q(),k=calc(q),S=q.sub,th=+settings.threshold;
  CUR.slice(1).forEach(c=>setO('rr_'+c,rateTxt(c,rStd(c))));
  const st=stat(k.m);$('#hero').dataset.s=st;
  {const mp=$('#mbPct');mp.textContent=pct(k.m);mp.dataset.s=st;$('#mbTot').textContent=fmt(k.total,S);$('#mbPr').textContent=fmt(k.pr,S);$('#sumMini').textContent=`粗利率 ${pct(k.m)}・合計 ${fmt(k.total,S)}`}$('#mpct').textContent=pct(k.m);
@@ -835,7 +838,7 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  const tot=wb.addWorksheet(sn(t.tot));
  const subRows=[];
  /* 詳細ページ（2P目以降）を作らないカテゴリは社外用ではシートを作らない。社内用は原価確認のため常に作る */
- const sheets=q.cats.map(c=>(internal||c.detail!==false)?wb.addWorksheet(sn(c.name)):null);
+ const sheets=q.cats.map(c=>(internal||c.detail===true)?wb.addWorksheet(sn(c.name)):null);
  let pgc=2;const pno=sheets.map(w=>w?pgc++:null);
  q.cats.forEach((c,i)=>{const ws=sheets[i],kc=k.cats[i];if(!ws)return;head(ws,c.name,c.note);if(internal)ihead(ws,[t.cost,t.costT,t.pr,t.tg,t.m]);
   let r=21;const first=21;
@@ -964,7 +967,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
  const nv=v=>{const n=+v||0;return (n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:DEC[S],maximumFractionDigits:DEC[S]})};
  const cats=q.cats.map((c,i)=>{const kc=k.cats[i],rows=[];c.rows.forEach((r,j)=>{if(j>0&&String(r.item||'').trim())rows.push(`<tr class="sp"><td colspan="${NC}"></td></tr>`);const x=kc.rows[j];
    rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.amt)}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
-  return{incl:c.detail!==false,label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
+  return{incl:c.detail===true,label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
  const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];
    if(pn[i]){rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,t.see(pn[i])))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);return}
    /* 詳細ページを作らないカテゴリ：カテゴリ名を見出し1段、その下に行ごと（PRODUCT＝項目・DESCRIPTION＝内容） */
@@ -1234,7 +1237,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(act==='up'&&ci>0){[q.cats[ci-1],q.cats[ci]]=[q.cats[ci],q.cats[ci-1]];commit(true)}
  else if(act==='target'){const r=q.cats[ci].rows[ri],t=targetVal(r,q);if(t!=null){r.price=t;commit(true)}}
  else if(act==='undo'&&undoSnap){const i=quotes.findIndex(x=>x.id===undoSnap.id);if(i>=0){const keep={};META.forEach(k=>{if(quotes[i][k]!==undefined)keep[k]=quotes[i][k]});quotes[i]=Object.assign(JSON.parse(undoSnap.json),keep);quotes[i].updated=Date.now();curId=undoSnap.id;undoSnap=null;persist();renderAll();$('#toast').classList.remove('on')}}
- else if(act==='dtlall'){q.cats.forEach(c=>c.detail=b.dataset.v==='1');commit(true);toast(b.dataset.v==='1'?'すべてのカテゴリで詳細ページを作ります':'詳細ページを作らず、1ページ目（トータル）だけにします')}
+ else if(act==='dtlall'){const on=!(q.cats.length&&q.cats.every(c=>c.detail===true));q.cats.forEach(c=>c.detail=on);commit(true);toast(on?'すべてのカテゴリで詳細ページを作ります':'詳細ページを作らず、1ページ目だけにします')}
  else if(act==='accdel'){if(!canDelAcc(settings.accounts[+b.dataset.i]))return;settings.accounts.splice(+b.dataset.i,1);LS.set('mq.settings',settings);refreshAcc()}
 
  else if(li){const id=li.dataset.id;
@@ -1372,7 +1375,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v48';
+const APP_VER='mq-v49';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
