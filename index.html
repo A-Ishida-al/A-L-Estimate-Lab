@@ -398,7 +398,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
  </div>
 </div>
 <div id="pv" hidden aria-label="プレビュー">
- <div class="pvbar"><b>プレビュー</b><span id="pvnote"></span><label class="pvl">表示 <select id="pvKind"><option value="ext">社外用</option><option value="int">社内用</option></select></label><label class="pvl">倍率 <select id="pvZoom"><option value="fit">幅に合わせる</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label><button id="pvPrint">印刷／PDF保存</button><button id="pvPdf" class="pri">Export</button><button id="pvClose" hidden>閉じる</button></div>
+ <div class="pvbar"><b>プレビュー</b><span id="pvnote"></span><label class="pvl">表示 <select id="pvKind"><option value="ext">社外用</option><option value="int">社内用</option></select></label><label class="pvl">倍率 <select id="pvZoom"><option value="fit">幅に合わせる</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label><button id="pvPrint">🖨️ 印刷</button><button id="pvPdf" class="pri">Export</button><button id="pvClose" hidden>閉じる</button></div>
  <div id="pvbody"></div>
 </div>
 <div id="gd" hidden>
@@ -1385,7 +1385,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v56';
+const APP_VER='mq-v57';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
