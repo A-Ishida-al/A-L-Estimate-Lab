@@ -906,13 +906,15 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
   num(tot,'H'+dr,q.discType==='pct'?{formula:`-ROUND(SUM(H21:H${mr})*${(+q.disc||0)/100},${d})`,result:-k.disc}:-k.disc,DEC[S]?'#,##0.00;-#,##0.00':'#,##0;-#,##0');if(internal)num(tot,'L'+dr,{formula:`H${dr}`,result:-k.disc})}
  const sr=foot(tot,dr+1,[['K',t.cost],['L',t.pr],['M',t.m]]),xr=sr+2;
  /* MEMOはTAXの下に全幅で入れる */
- const mr2=xr+2,ml=(q.memo?String(q.memo).split('\n').length:0)+1;
- [[sr,30.75],[sr+1,6.75],[xr,30.75],[xr+1,6.75],[mr2,Math.max(30.75,ml*15+8)],[mr2+1,6.75]].forEach(([a,h])=>H(tot,a,h));band(tot,mr2+2,PURPLE,6.75);
- tot.mergeCells(`C${mr2}:H${mr2}`);put(tot,'C'+mr2,'MEMO'+(q.memo?'\n'+q.memo:''),{},{horizontal:'left',vertical:'top',wrapText:true});
+ /* MEMOは1行ずつ別の行に入れる（1セルだとExcelの行の高さの上限で切れるため）。長い行は折り返し分の高さを取る */
+ const mr2=xr+2,ml=['MEMO'].concat(q.memo?String(q.memo).replace(/\r/g,'').split('\n'):[]);
+ [[sr,30.75],[sr+1,6.75],[xr,30.75],[xr+1,6.75]].forEach(([a,h])=>H(tot,a,h));
+ ml.forEach((tx,i)=>{const rr=mr2+i;H(tot,rr,Math.min(409,lines(tx,88)*16+4));tot.mergeCells(`C${rr}:H${rr}`);if(tx!=='')put(tot,'C'+rr,tx,{},{horizontal:'left',vertical:'top',wrapText:true})});
+ const mEnd=mr2+ml.length;H(tot,mEnd,6.75);band(tot,mEnd+1,PURPLE,6.75);
  put(tot,'G'+sr,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});num(tot,'H'+sr,{formula:`SUM(H21:H${dr})`,result:k.sub},nr,{size:14,bold:true});
  put(tot,'G'+xr,q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(tot,'H'+xr,{formula:`ROUND(H${sr}*${(+q.tax||0)/100},${d})`,result:k.tax},nr,{size:14,bold:true});
  tot.getCell('A16').value={formula:`H${sr}+H${xr}`,result:k.total};
- tot.pageSetup.printArea=`A1:J${mr2+2}`;
+ tot.pageSetup.printArea=`A1:J${mEnd+1}`;
  if(internal){num(tot,'K'+sr,{formula:`SUM(K21:K${dr})`,result:k.cc});num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.pr});
   pctc(tot,'M'+sr,{formula:`IF(H${sr}=0,"",L${sr}/H${sr})`,result:k.m??''},{bold:true});tot.addConditionalFormatting(badRule(`M${sr}`));
   /* 為替レート（1ファイルにまとめるときは、外貨を使っていなければシートを作らない） */
@@ -1068,7 +1070,9 @@ function readSheet(ws){let hr=0;const cols={};
  for(let r=hr+1;r<=ws.rowCount;r++){const rw=ws.getRow(r);rw.eachCell(c=>{const v=cv0(c.value);const n=nrm(v);
    if(!end&&n.includes('SUBTOTAL')){end=r;sub=nm(g(rw,cols.amt))}
    const m=String(v??'').match(/T\s*A\s*X[^0-9]*([0-9.]+)\s*%/i);if(m&&tax==null)tax=+m[1];
-   if(typeof v==='string'&&/^\s*MEMO/i.test(v))memo=v.replace(/^\s*MEMO\s*/i,'').trim()})}
+   if(typeof v==='string'&&/^\s*MEMO/i.test(v)){memo=v.replace(/^\s*MEMO\s*/i,'').trim();
+    /* 新しい形式：「MEMO」だけのセルの下に1行ずつ並ぶ（高さの低い区切り行まで） */
+    if(!memo){const ci=c.col,L=[];for(let r2=r+1;r2<=ws.rowCount;r2++){const rw2=ws.getRow(r2);if(rw2.height&&rw2.height<8)break;L.push(str(cv0(rw2.getCell(ci).value))||'')}memo=L.join('\n').replace(/\s+$/,'')}}})}
  if(!end)end=ws.rowCount+1;
  const rows=[];let mg=null,disc=null;
  for(let r=hr+1;r<end;r++){const rw=ws.getRow(r);const item=str(g(rw,cols.item)),desc=str(g(rw,cols.desc));
@@ -1439,7 +1443,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v67';
+const APP_VER='mq-v68';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
