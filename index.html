@@ -214,6 +214,9 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 .gdl{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}.gdl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .gdl li span{display:block;font-size:12px;color:var(--mut)}.gdl li button{min-height:38px;flex:none}
 .xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
+.kopt.fm-xlsx{--fc:#107c41}.kopt.fm-pdf{--fc:light-dark(#c4262e,#e5484d)}.kopt.fm-both{--fc:light-dark(#6b4fa8,#9d83e0)}
+.kopt[class*=fm-]{border-color:color-mix(in srgb,var(--fc) 45%,transparent)}.kopt[class*=fm-] input{accent-color:var(--fc)}
+.kopt[class*=fm-]:has(input:checked){border-color:var(--fc);background:color-mix(in srgb,var(--fc) 18%,transparent)}
 .xno{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px}.xno .lb{font-weight:700;font-size:14px}.xno input{width:90px;min-height:38px}.xno .hint{font-size:12px;margin:0}
 .xfn{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 4px;font-size:14px}.xfn .lb{font-weight:700;width:100%}.xfn .fx{font-weight:700;background:var(--soft);border-radius:8px;padding:9px 10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.xfn input{flex:1 1 160px}
 .xfp{margin:0 0 10px;word-break:break-all}
@@ -1110,7 +1113,7 @@ const destName=()=>{const m=driveMode(),d=settings.drive;return m==='mcp'?(d.mcp
 function fileRow(){const q=Q();return `<div class="xfn"><span class="lb">ファイル名</span><span class="fx">${esc(fixedName(q))}</span><input id="fnNote" value="${esc(q.fileNote||'')}" placeholder="自由入力（任意）例：追加分" aria-label="ファイル名の追記"></div>
  <p class="hint xfp" id="fnPrev">${esc(fnPreview())}</p>${fullTitle(q)?'':'<p class="xw">案件名が空欄です。「見積情報」で案件名を入れてください。</p>'}`}
 function fnPreview(){const q=Q(),n=[];for(const f of fmtList())for(const k of kindList()){const p=filePart(q,f,k,false);n.push(p.base+p.tail+p.ext)}return `保存名：${n.join(' ／ ')}（同じ名前があれば _v2…）`}
-function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div>`}
+function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt fm-${v}"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div>`}
 function driveRow(){const m=driveMode(),d=settings.drive;
  if(!m)return `<div class="xdr"><span>Googleドライブ保存：この環境では使えません（端末にダウンロードします）</span></div>`;
  const nm=destName();
@@ -1170,7 +1173,7 @@ const usedCur=q=>{const u=new Set([q.sub]);q.cats.forEach(c=>c.rows.forEach(r=>{
 const nowTxt=()=>{const d=new Date();return `${d.getMonth()+1}月${d.getDate()}日${d.getHours()}時${String(d.getMinutes()).padStart(2,'0')}分`};
 let xMode='all';const runExport=man=>exportAll(man);
 function askExport(){xUsed=usedCur(Q());
- $('#xh').textContent='書き出し';
+ $('#xh').textContent='Export（書き出し）';
  {const pl=noPlan(Q());var noRow=`<div class="xno"><span class="lb">見積書No.</span><input id="xNoIn" type="number" min="1" step="1" inputmode="numeric" value="${xNo||pl.no}" aria-label="見積書No."><span class="hint">${esc(pl.why)}</span></div>`}
  $('#xbody').innerHTML=noRow+kindRow()+fileRow()+driveRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
  <ul class="xd">${xUsed.map(c=>`<li>${c}：三菱UFJ銀行 ${esc(rates.date)} の仲値 ${fmtN(+(ttm(c)*UNIT(c)).toFixed(4))}円 ＋ 上乗せ ${fmtN(+((settings.buffer[c]||0)*UNIT(c)).toFixed(4))}円</li>`).join('')}</ul>${rates.ok?'':'<p class="xw">※最新の三菱UFJレートを確認できていません。日付を確認してください。</p>'}`);
@@ -1385,7 +1388,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v57';
+const APP_VER='mq-v58';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
