@@ -961,8 +961,8 @@ const filePart=(q,f,internal,man)=>({base:baseName(q),tail:internal==='set'?' �
 async function xlsxBlob(internal,man){await loadXL();const wb=new ExcelJS.Workbook();wb.creator=settings.issuer.company||'';wb.calcProperties.fullCalcOnLoad=true;
  /* 社外用は手動レートのシートだけ（先方に2種類の見積を渡さない）。社内用は正規＋手動を併記 */
  if(internal==='set'){/* 1ファイルにまとめる：社外用のシートの後に社内用のシート */
-  if(man){buildInto(wb,false,man.R,'',man,true);buildInto(wb,true,rStd,'（社内用）',null,true);buildInto(wb,true,man.R,'（社内用・手動）',man,true)}
-  else{buildInto(wb,false,rStd,'',null,true);buildInto(wb,true,rStd,'（社内用）',null,true)}}
+  if(man){buildInto(wb,false,man.R,'（社外用）',man,true);buildInto(wb,true,rStd,'（社内用）',null,true);buildInto(wb,true,man.R,'（社内用・手動）',man,true)}
+  else{buildInto(wb,false,rStd,'（社外用）',null,true);buildInto(wb,true,rStd,'（社内用）',null,true)}}
  else if(man&&!internal)buildInto(wb,false,man.R,'',man);else{buildInto(wb,internal,rStd,'',null);if(man)buildInto(wb,internal,man.R,'（手動レート）',man)}
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=true;btn.disabled=true;btn.textContent='作成中…';
@@ -1439,7 +1439,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v66';
+const APP_VER='mq-v67';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
