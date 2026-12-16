@@ -989,7 +989,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
  const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
-function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=settings.issuer;const badge=internal?`<div class="ibadge">社内用・取扱注意${ctx.manNote?'　'+esc(ctx.manNote):''}</div>`:'';
+function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=settings.issuer;const badge=internal?`<div class="ibadge">社内用・取扱注意${ctx.manNote?'　'+esc(ctx.manNote):''}</div>`:'<div class="ibadge">CONFIDENTIAL</div>';
  const head=first?`<div class="bar"></div><div class="hd"><div>${q.lang==='en'?'':'<div class="ja">見積書</div>'}<img class="est" src="${IMG_EST}"><div class="to">${toLines(q).map(esc).join('<br>')}</div><div class="gr">${esc(t.g1)}<br>${esc(t.g2)}</div></div>
   <div class="hr"><div class="dt">${esc(dateNo(q))}</div><img class="lg" src="${IMG_LOGO}"><div>${(iv=>[iv[0],iv[1],iv[2],iv[3]].filter(Boolean).map(esc).join('<br>')+'<br>'+esc(t.person+(iv[4]||'')))(issuerFor(q))}</div></div></div>
   <div class="ttl">${esc(t.proj+fullTitle(q))}</div><div class="amt"><div class="lb">${sh.label}</div>${sh.note?`<div class="nt">${sh.note}</div>`:''}<div class="v">${esc(fmt(sh.amount,S).replace('−','-'))}</div></div><div class="gy"></div>`
@@ -1385,7 +1385,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v54';
+const APP_VER='mq-v55';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
