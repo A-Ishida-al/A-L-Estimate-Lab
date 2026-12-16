@@ -476,16 +476,18 @@ function fixDetail(q){if(!q||q.dv)return;(q.cats||[]).forEach(c=>{if(c.detail===
 function splitProd(q){if(q.product!==undefined)return;const m=String(q.title||'').match(/^\s*【([^】]+)】\s*(.*)$/);q.product=m?m[1].trim():'';if(m)q.title=m[2]}
 /* 金額の欄：打ち込んだ時点で3桁ごとにカンマ。保存する値はカンマなしの数字 */
 const craw=v=>{const t=String(v??'').normalize('NFKC').replace(/[^\d.\-]/g,'');return t};
-function cfmt(v){v=craw(v);if(v===''||v==='-')return v;const neg=v.startsWith('-');v=v.replace(/-/g,'');const [i,...d]=v.split('.');
- const ii=(i||'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+(ii||(d.length?'0':''))+(d.length?'.'+d.join(''):'')}
+function cfmt(v,keep){v=craw(v);if(v===''||v==='-')return v;const neg=v.startsWith('-');v=v.replace(/-/g,'');const [i,...d]=v.split('.');
+ const ii=(i||'').replace(keep?/$^/:/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+(ii||(d.length?'0':''))+(d.length?'.'+d.join(''):'')}
 /* 打っている位置（カーソル）を保ったままカンマを付け直す。日本語入力（全角数字）でも同じ */
-function amtFmt(el){const v=el.value,pos=el.selectionStart??v.length,before=craw(v.slice(0,pos)).length,nv=cfmt(v);if(nv===v)return false;el.value=nv;
+function amtFmt(el){const v=el.value,pos=el.selectionStart??v.length,before=craw(v.slice(0,pos)).length,nv=cfmt(v,true);if(nv===v)return false;el.value=nv;
  let k=0,c=0;while(c<nv.length&&k<before){if(/[\d.\-]/.test(nv[c]))k++;c++}try{el.setSelectionRange(c,c)}catch(x){}return true}
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('amt')||e.isComposing)return;amtFmt(el)},true);
 /* カンマの横で削除したら、カンマではなく隣の数字を消す（どの桁でも自由に直せるように） */
 document.addEventListener('beforeinput',e=>{const el=e.target;if(!el.classList||!el.classList.contains('amt'))return;const a=el.selectionStart,b=el.selectionEnd;if(a==null||a!==b)return;
  if(e.inputType==='deleteContentBackward'&&a>0&&el.value[a-1]===',')el.setSelectionRange(a-1,a-1);
  else if(e.inputType==='deleteContentForward'&&el.value[a]===',')el.setSelectionRange(a+1,a+1)},true);
+/* 入力中は先頭の0を残す（先頭の数字を打ち直しても下の桁が消えないように）。欄を離れたときに整える */
+document.addEventListener('focusout',e=>{const el=e.target;if(!el.classList||!el.classList.contains('amt'))return;const nv=cfmt(el.value);if(nv!==el.value){el.value=nv;el.dispatchEvent(new Event('input',{bubbles:true}))}},true);
 document.addEventListener('compositionend',e=>{const el=e.target;if(el.classList&&el.classList.contains('amt')){amtFmt(el);el.dispatchEvent(new Event('input',{bubbles:true}))}},true);
 const Q=()=>{const q=quotes.find(x=>x.id===curId);if(q){splitProd(q);fixDetail(q)}return q};
 
@@ -1381,7 +1383,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v52';
+const APP_VER='mq-v53';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
