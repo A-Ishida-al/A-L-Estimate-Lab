@@ -21,10 +21,12 @@
    COLOUR and TYPE: 白・エメラルド・淡ピンク・黒、警告だけ赤。Schibsted Grotesk + Noto Sans JP。
    LAYOUT: 上にラベル帯、下に入力カード。980px未満で明細は札型に組み替え。 */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b1a13,#e6f2eb);--mut:light-dark(#56665e,#9db3a7);
---line:light-dark(#d5e0da,#1f3d2f);--card:light-dark(#ffffff,#071c15);--soft:light-dark(#f2f8f4,#0b281e);
---em:#00a86b;--emd:light-dark(#00754a,#4fdca5);--pink:light-dark(#ffd6e0,#35202a);--pinkink:light-dark(#4a1525,#ffdbe4);
---red:#d7263d;--redsoft:light-dark(#fde4e7,#3a1118);--redink:light-dark(#a3122a,#ff9eaa)}
+/* 目に優しい配色：真っ白・真っ黒を避けた生成り系。色の意味は 赤＝警告／オレンジ＝強めの注意／黄＝注意／青・緑＝共有 */
+--bg:light-dark(#e9ebe6,#04140d);--ink:light-dark(#2a332e,#e6f2eb);--mut:light-dark(#5e6a63,#9db3a7);
+--line:light-dark(#cdd3cc,#1f3d2f);--card:light-dark(#f6f6f1,#071c15);--soft:light-dark(#e2e7e1,#0b281e);
+--em:light-dark(#2e8a66,#00a86b);--emd:light-dark(#22684d,#4fdca5);--pink:light-dark(#dce6ef,#17283a);--pinkink:light-dark(#22405e,#d4e3f2);
+--red:light-dark(#c23b30,#d7263d);--redsoft:light-dark(#f4dcd8,#3a1118);--redink:light-dark(#9a2a20,#ff9eaa);
+--yelsoft:light-dark(#f6edc8,#3a3210);--yelink:light-dark(#6e5600,#f2dc8a);--orgsoft:light-dark(#f5e0cb,#3d2510);--orgink:light-dark(#8a4612,#ffc896)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
@@ -37,8 +39,21 @@ textarea{min-height:76px;resize:vertical}
 select{padding-inline:6px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.brand .logo{width:52px;height:52px;border-radius:12px;flex:none}
+.vt{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px;margin-right:auto}
+.vt button{border:0;background:none;min-height:36px;padding:4px 16px;border-radius:7px;font-weight:600;color:var(--mut)}
+.vt button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+body[data-view=pv] main,body[data-view=pv] .tabs,body[data-view=pv] #miniBar,body[data-view=pv] .tinfo{display:none!important}
+#hist{position:fixed;inset:0;z-index:56;background:rgba(4,20,13,.55);display:grid;place-items:center;padding:16px}#hist[hidden]{display:none}
+#hist .panel{width:min(560px,94vw)}
+.hlist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.hrow{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.hrow:last-child{border-bottom:none}.hrow.now{background:var(--pink)}.hrow em{font-style:normal;color:var(--pinkink);font-weight:700;padding:0 10px}
+.hrow button{min-height:36px;font-size:13px}
 .brand b{font-size:18px;font-weight:800}.brand span{display:block;font-size:13px;color:var(--mut)}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.acts button{min-height:34px;padding:0 12px;font-size:14px;border-radius:8px}
+.vt button{min-height:30px!important;font-size:14px}
 .pri{background:var(--em);border-color:var(--em);color:#fff}
 .pri2{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .saved{font-size:13px;color:var(--mut);align-self:center}
@@ -63,6 +78,44 @@ select{padding-inline:6px}
 .topwrap{padding-bottom:16px}
 .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .topwrap.folded .top2{display:none}
+.tabs{flex:1 1 100%;display:flex;gap:4px;margin:2px 0 -10px;border-top:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;gap:10px;border:none;border-radius:0;background:none;padding:10px 18px;min-height:52px;font-size:16px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
+.tab .tn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--mut);font-size:13px;font-weight:700}
+.tab[aria-selected=true]{color:var(--ink);font-weight:800;border-bottom-color:var(--ink)}
+.tab[aria-selected=true] .tn{background:var(--ink);color:var(--bg)}
+.tab:hover{color:var(--ink)}
+.tab .tn.st{background:light-dark(#22405e,#d4e3f2);color:light-dark(#fff,#17283a)}
+.lib .libh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.lib .libh h2{display:flex;align-items:center;gap:8px}.lib .cnt{font-size:12px;background:var(--pink);color:var(--pinkink);border-radius:99px;padding:2px 9px}
+.libt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.libt button{min-height:34px;font-size:13px}.libt input{min-height:34px;width:180px;font-size:14px}
+#libCur .cur{background:var(--pink);color:var(--pinkink);border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#libCur .cur .lb{font-size:12px;font-weight:700;opacity:.85}#libCur .cur b{font-size:18px}#libCur .cur span{font-size:13px}#libCur .cur button{margin-left:auto;min-height:36px}
+#list li{border-left:4px solid var(--pinkink);padding-left:12px!important}#list li.cur{background:var(--pink)}
+#list .lk{display:inline-block;background:var(--yelsoft);color:var(--yelink);font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px;font-size:12px}
+#list [data-act=del]{color:var(--redink)}
+#list .cl{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px;font-size:12px;font-style:normal}
+.ownb{display:inline-block;margin-left:10px;font-size:11px;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px;vertical-align:middle}
+.memt{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.memt th{text-align:left;font-size:12px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line)}
+.memt td{padding:6px 8px;border-bottom:1px solid var(--line)}.memt select{min-height:34px;font-size:14px;width:auto}.memt button{min-height:32px;font-size:13px}
+.memt tr.nolog td:first-child{background:var(--yelsoft)}
+.memadd{display:flex;gap:6px;flex-wrap:wrap}.memadd input{flex:1 1 220px;min-height:38px}.memadd select{width:auto;min-height:38px}
+#roBar.lock{background:var(--yelsoft);color:var(--yelink)}
+.bud .budf{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:14px}.bud .budf h2{margin-right:auto}
+.bud .budf label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.bud .budf select{width:auto;min-height:36px;font-size:14px;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpis span{display:block;font-size:12px;color:var(--mut)}.kpis b{font-size:22px;font-variant-numeric:tabular-nums}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+.bc{padding:16px 18px!important;margin-bottom:14px}.bc h3{margin:0 0 10px;font-size:15px}
+.pie{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}.pie svg{flex:none}.pie path{stroke:var(--card);stroke-width:2}
+.lgd{list-style:none;margin:0;padding:0;font-size:13px;display:grid;gap:6px;min-width:180px}.lgd li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+.lgd i{width:12px;height:12px;border-radius:3px}.lgd b{font-variant-numeric:tabular-nums;font-weight:600}.lgd small{color:var(--mut);margin-left:4px}
+.bars{display:grid;gap:8px}.brow{display:grid;grid-template-columns:minmax(80px,140px) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.btrk{height:18px}.btrk i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}.brow b{font-variant-numeric:tabular-nums}
+.bgt{width:100%;border-collapse:collapse;font-size:13px}.bgt th,.bgt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}.bgt th:first-child,.bgt td:first-child{text-align:left}
+#bgTblBox[hidden]{display:none}
+.bud .empty{color:var(--mut);font-size:14px;padding:20px 0}
+body[data-tab=budget] #roBar,body[data-tab=list] #roBar,.tpanel[hidden],body[data-tab=budget] .tinfo,body[data-tab=items] .tinfo,body[data-tab=list] .tinfo{display:none}
+.minibar{border-top:none}
 .foldbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;margin-top:12px}
 .topwrap.folded .foldbar{justify-content:space-between;margin-top:0;padding:10px 16px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px}
 .foldbar .sm{font-weight:700;font-size:15px;color:var(--mut)}
@@ -94,15 +147,24 @@ select{padding-inline:6px}
 .rr small{display:block;font-size:12px;color:var(--mut);white-space:normal}.rr .rate{font-size:15px;color:var(--emd);white-space:normal}
 .rrh{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:2px}
 .rr label{font-weight:600;white-space:nowrap}
-.rr .mini{grid-column:2/-1;min-height:32px;font-size:13px;color:var(--redink);background:var(--redsoft);border-color:transparent;justify-self:start}
+.rr .mini{grid-column:2/-1;min-height:32px;font-size:13px;color:var(--yelink);background:var(--yelsoft);border-color:transparent;justify-self:start}
 #rstat{font-size:13px;margin:4px 0 12px;padding:8px 10px;border-radius:8px;background:var(--soft)}
-#rstat[data-s=bad]{background:var(--redsoft);color:var(--redink);font-weight:600}
+#rstat[data-s=bad]{background:var(--yelsoft);color:var(--yelink);font-weight:600}
 .bh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:14px}.bh span{color:var(--mut);font-size:14px}
 .cat{border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden;background:var(--card)}
 .cath{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
 .cname{flex:1 1 300px;display:flex;gap:6px}
 .catname{flex:1;font-weight:700;font-size:18px}
-.accsel{flex:none;width:150px;font-size:14px;color:var(--emd);font-weight:600}
+.accbtn{flex:none;min-width:96px;font-size:14px;color:var(--emd);font-weight:700;white-space:nowrap}
+#accPop{position:fixed;z-index:70;background:var(--card,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccd);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);max-height:min(360px,50vh);overflow:auto;padding:6px;font-size:15px}
+#accPop .ah{font-size:12px;color:var(--mut);padding:6px 10px 4px;font-weight:700}
+#accPop .ai{display:flex;align-items:center;border-radius:8px}
+#accPop .ai.on,#accPop .ai:hover{background:var(--soft,rgba(0,0,0,.06))}
+#accPop .ap{flex:1;text-align:left;border:none;background:none;min-height:40px;padding:6px 10px;font:inherit;color:inherit;cursor:pointer}
+#accPop .ap mark{background:none;color:var(--emd);font-weight:800}
+#accPop .ax{flex:none;border:none;background:none;width:40px;min-height:40px;font-size:18px;color:var(--mut);cursor:pointer;border-radius:8px}
+#accPop .ax:hover{color:var(--redink,#c00);background:rgba(200,0,0,.08)}
+#accPop .lk{flex:none;width:40px;text-align:center;font-size:11px;color:var(--mut)}
 .catnote{flex:1 1 100%;font-size:14px;min-height:38px;background:transparent;border-style:dashed;color:var(--ink)}
 .catnote:not(:placeholder-shown){border-style:solid;background:var(--card);font-weight:600}
 .sh{font-size:15px;margin:20px 0 8px}.tags{display:flex;flex-wrap:wrap;gap:8px}
@@ -115,11 +177,13 @@ select{padding-inline:6px}
 .catbtn{display:flex;gap:6px;margin-left:auto}
 .ib{width:44px;padding:0;font-size:18px}
 .chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
-.chip[data-s=ok]{background:light-dark(#dff5ea,#0e3a29);color:var(--emd)}
+.chip[data-s=ok]{background:light-dark(#d6eadf,#0e3a29);color:var(--emd)}
 .chip[data-s=bad]{background:var(--red);color:#fff}
 .rows{padding:6px 14px}
 .rh,.row{display:grid;grid-template-columns:1.1fr 1.5fr 64px 64px 1.4fr 1.4fr 1.1fr 72px 44px;gap:8px;align-items:start}
 .rh{font-size:13px;color:var(--mut);font-weight:600;padding:6px 0}
+.ml .jp{display:inline-block}
+.rh small{display:block;font-size:12px;font-weight:500;line-height:1.3}
 .rh span:nth-child(n+7){text-align:right}
 .row{padding:8px 0;border-top:1px solid var(--line)}
 .row[data-s=bad]{box-shadow:inset 4px 0 0 var(--red);background:var(--redsoft);margin-inline:-14px;padding-inline:14px}
@@ -150,11 +214,14 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 .gdl{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}.gdl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .gdl li span{display:block;font-size:12px;color:var(--mut)}.gdl li button{min-height:38px;flex:none}
 .xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
+.xno{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px}.xno .lb{font-weight:700;font-size:14px}.xno input{width:90px;min-height:38px}.xno .hint{font-size:12px;margin:0}
 .xfn{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 4px;font-size:14px}.xfn .lb{font-weight:700;width:100%}.xfn .fx{font-weight:700;background:var(--soft);border-radius:8px;padding:9px 10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.xfn input{flex:1 1 160px}
 .xfp{margin:0 0 10px;word-break:break-all}
 .xdr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}.xdr .dst{flex:1 1 160px}.xdr button{min-height:36px}.xdr .w{color:var(--redink)}
 .ck{display:inline-flex;gap:8px;align-items:center;font-weight:600}.ck input{width:20px;min-height:20px;height:20px;accent-color:var(--em)}
-#pv{position:fixed;inset:0;z-index:58;background:#525659;display:flex;flex-direction:column}
+#pv{background:#525659;display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,120px))}
+.pvbar{position:sticky;top:var(--hh,0px);z-index:15}
+#pvbody{overflow:visible!important}
 .pvbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 16px;background:#323639;color:#fff}.pvbar span{flex:1 1 200px;font-size:13px;opacity:.85}
 .pvbar button{min-height:40px}.pvl{display:inline-flex;white-space:nowrap;gap:6px;align-items:center;font-size:13px}.pvl select{min-height:36px;padding:4px 8px;background:#fff;color:#111;border-radius:8px}
 @page{size:A4;margin:0}
@@ -189,22 +256,46 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
  .grid2{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.cname{flex-wrap:wrap}.accsel{width:100%}.c-item,.c-desc,.c-price,.c-cost{grid-column:1/-1}.acts button{padding:0 10px;font-size:14px}}
+@media(max-width:520px){.cname{flex-wrap:wrap}.accbtn{width:100%}.c-item,.c-desc,.c-price,.c-cost{grid-column:1/-1}.acts button{padding:0 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
- <div class="brand"><b>A&amp;L Estimate Lab</b><span>JPY・USD・EUR・KRW・CNY／粗利はJPY換算</span></div>
+ <div class="brand"><img class="logo" alt="" src="data:image/png;base64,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"><div><b>A&amp;L Estimate Lab</b><span>JPY・USD・EUR・KRW・CNY／粗利はJPY換算</span></div></div>
+ <div class="vt" role="tablist" aria-label="表示の切り替え"><button type="button" role="tab" id="vEdit" aria-selected="true">編集</button><button type="button" role="tab" id="vPrev" aria-selected="false">Preview</button></div>
  <nav class="acts">
   <span class="saved" id="who"></span><span class="saved" id="saved"></span><button id="bOut" hidden>ログアウト</button>
-  <button id="bInst" hidden>アプリとして追加</button><button id="bNew">新規</button><button id="bList">保存一覧</button><button id="bImp2" title="過去に作った見積のExcelファイルを読み込んで、新しい見積を作ります">過去の見積を読み込む</button><input id="impFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  <button id="bX" class="pri">書き出し</button><button id="bV">プレビュー</button>
+  <button id="bInst" hidden>アプリとして追加</button><button id="bNew">新規</button><button id="bImp2" title="過去に作った見積のExcelを読み込み、新しい見積を作ります">Import</button><input id="impFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+  <button id="bSave">保存</button><button id="bX" class="pri" title="書き出し">Export</button><button id="bHist">履歴</button><button id="bV" hidden>プレビュー</button>
  </nav>
- <div class="minibar" id="miniBar"><span class="mi">粗利率 <b class="chip" id="mbPct">—</b></span><span class="mi">合計（税込）<b class="num" id="mbTot"></b></span><span class="mi">粗利<b class="num" id="mbPr"></b></span><button type="button" id="mbToggle">粗利・見積情報を開く</button></div>
+ <div class="tabs" role="tablist" aria-label="画面の切り替え"><button type="button" role="tab" class="tab" id="tabBudget" data-tab="budget" aria-controls="pBudget"><span class="tn st">¥</span>予算管理</button><button type="button" role="tab" class="tab" id="tabList" data-tab="list" aria-controls="pList"><span class="tn st">★</span>保存一覧</button><button type="button" role="tab" class="tab" id="tabInfo" data-tab="info" aria-controls="pInfo"><span class="tn">1</span>見積情報</button><button type="button" role="tab" class="tab" id="tabItems" data-tab="items" aria-controls="pItems"><span class="tn">2</span>明細</button></div>
+ <div class="minibar" id="miniBar"><span class="mi">粗利率 <b class="chip" id="mbPct">—</b></span><span class="mi">合計（税込）<b class="num" id="mbTot"></b></span><span class="mi">粗利<b class="num" id="mbPr"></b></span></div>
 </header>
 <main>
 <div id="roBar" hidden><b><span id="roWho"></span>の見積です（閲覧のみ）</b><span>編集はできませんが、数字や項目の選択・コピー、書き出しはできます。カテゴリ右上の ⧉ でカテゴリごとコピーし、自分の見積に貼り付けられます。</span><button class="pri" data-act="dupcur">複製して自分の見積にする</button></div>
+<div class="tpanel" id="pBudget" role="tabpanel" aria-labelledby="tabBudget" hidden>
+<section class="band bud">
+ <div class="budf"><h2>予算管理</h2><label>期間<select id="bgPer"><option value="all">全期間</option><option value="year">今年</option><option value="month">今月</option><option value="last">先月</option></select></label><label>対象<select id="bgKind"><option value="all">すべて</option><option value="closed">ロック済みのみ</option></select></label></div>
+ <div id="bgKpi" class="kpis"></div>
+ <div class="bgrid"><div class="card bc"><h3>売上の内訳</h3><div id="bgPie1"></div></div><div class="card bc"><h3>会社全体の売上に占める割合</h3><div id="bgPie2"></div></div></div>
+ <details class="card bc" id="bgTblBox"><summary>表で見る<b class="ownb">オーナーのみ表示</b></summary><div id="bgTbl"></div></details>
+ <p class="hint">金額は税抜・円換算です。外貨は今日の計算レートで換算しています。外注費は原価の合計です。金額はオーナーにだけ表示します。</p>
+</section>
+</div>
+<div class="tpanel" id="pList" role="tabpanel" aria-labelledby="tabList" hidden>
+<section class="band lib">
+ <div id="libCur"></div>
+ <div class="libh"><h2>見積一覧<b class="cnt" id="libCnt"></b></h2><div class="libt" id="lsTools"><button data-lf="all">全員</button><button data-lf="mine">自分</button><input id="libQ" type="search" placeholder="検索" aria-label="見積を検索"><button id="bMig" hidden>この端末の見積を共有に移す</button></div></div>
+ <ul id="list"></ul>
+ <div class="bk"><button id="bExp">バックアップを書き出す</button><label class="bkl"><button id="bImpB" type="button">バックアップを読み込む</button><input id="bImp" type="file" accept=".json,application/json" hidden></label></div>
+ <div id="memSet" hidden><h3 class="sh">メンバー<b class="ownb">オーナーのみ表示</b></h3>
+  <table class="memt"><thead><tr><th>メールアドレス</th><th>権限</th><th></th></tr></thead><tbody id="memRows"></tbody></table>
+  <div class="memadd"><input id="memEmail" type="email" placeholder="例：yamada@alonzo.jp" aria-label="追加するメールアドレス"><select id="memRole" aria-label="権限"><option value="editors">閲覧・編集</option><option value="viewers">閲覧のみ</option><option value="owners">オーナー</option></select><button id="memAdd">追加</button></div>
+  <div class="bk"><button id="memSave" class="pri">メンバーを保存</button><button id="memLog">最近のログイン</button></div><ul id="loginLog" class="gdl"></ul></div>
+</section>
+</div>
+<div class="tpanel" id="pInfo" role="tabpanel" aria-labelledby="tabInfo">
 <section class="band topwrap" id="topWrap">
 <div class="top2" id="topGrid">
  <div class="lcol">
@@ -245,7 +336,8 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
  <div class="card" id="info">
   <h2>見積情報</h2>
   <div class="fg">
-   <label class="s2">案件名<input data-f="title"></label>
+   <label class="s2">製品名<input data-f="product" list="prodList" autocomplete="off" placeholder="例：EVANGELION:Δ CROSS REFLECTIONS"></label><datalist id="prodList"></datalist>
+   <label class="s2">案件名<input data-f="title" placeholder="例：楽曲制作"></label>
    <label class="s2">宛先（会社名・屋号・個人名）<input data-f="client"></label>
    <label>敬称<select data-f="honor" id="honorSel"><option value="御中">御中（会社・団体）</option><option value="様">様（個人・個人事業主）</option><option value="">なし</option></select></label>
    <label>担当者名（任意）<input data-f="attn" placeholder="例：山田 太郎"></label>
@@ -255,24 +347,27 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
    <label>消費税率 %<input data-f="tax" type="number" inputmode="decimal" step="any"></label>
    <label>管理費率 %<input data-f="mgmt" type="number" inputmode="decimal" step="any"></label>
    <label>管理費の名称<input data-f="mgLabel" placeholder="管理費"></label>
-   <label class="s2">値引き<span class="pair"><select data-f="discType"><option value="amt">金額</option><option value="pct">％</option></select><input data-f="disc" type="number" inputmode="decimal" step="any"></span></label>
+   <label class="s2">値引き<span class="pair"><select data-f="discType"><option value="amt">金額</option><option value="pct">％</option></select><input data-f="disc" class="amt" type="text" inputmode="decimal" autocomplete="off"></span></label>
    <label>目標上乗せ率 %<input data-f="markup" type="number" inputmode="decimal" step="any"></label>
    <label class="s4">MEMO<textarea data-f="memo"></textarea></label>
   </div>
   <p class="hint" id="toPrev"></p><p class="hint" id="discHint"></p>
  </div>
 </div>
-<div class="foldbar"><span class="sm" id="sumMini"></span><button type="button" id="bFold" aria-controls="topGrid" aria-expanded="true">折りたたむ ▲</button></div>
+<span id="sumMini" hidden></span>
 </section>
+</div>
 
-<section class="band" style="padding-top:0">
+<div class="tpanel" id="pItems" role="tabpanel" aria-labelledby="tabItems">
+<section class="band">
  <div class="bh"><h2>明細</h2><span id="curNote"></span><span class="dall">詳細ページ：<button type="button" data-act="dtlall" data-v="1">すべて作る</button><button type="button" data-act="dtlall" data-v="0">すべて作らない</button></span></div>
  <div id="cats"></div>
  <button class="add big" id="bAddCat">＋ カテゴリを追加</button>
  <button class="add big" id="bPaste" hidden style="margin-top:8px"></button>
 </section>
+</div>
 
-<section class="band" style="padding-top:0">
+<section class="band tinfo" style="padding-top:0">
  <details class="card" id="setbox">
   <summary>自社情報・警告ライン</summary>
   <div class="fg">
@@ -289,32 +384,21 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
    <label>粗利の警告ライン %<input id="thIn" type="number" inputmode="decimal" step="any"></label>
   </div>
   <h3 class="sh">Googleドライブ自動保存</h3><div id="drvSet"><p class="hint">確認中…</p></div>
-  <div id="memSet" hidden><h3 class="sh">メンバー管理（オーナーのみ）</h3>
-   <div class="fg"><label class="s4">招待リスト（1行に1人のメールアドレス。ここにない人がログインすると通知します）<textarea id="memInv" rows="4"></textarea></label>
-   <label class="s4">オーナー（全員の見積の編集・削除ができる人）<textarea id="memOwn" rows="2"></textarea></label></div>
-   <div class="bk"><button id="memSave" class="pri">メンバーを保存</button><button id="memLog">最近のログインを見る</button></div><ul id="loginLog" class="gdl"></ul></div>
   <h3 class="sh">登録した科目</h3><div id="accList" class="tags"></div>
-  <p class="hint">ここの内容はすべての見積で共通です。見積データはこの端末のブラウザに保存されます。別の端末へ移すときは「保存一覧」のバックアップを使ってください。</p>
+  <p class="hint">ここの内容はすべての見積で共通です。見積データはこの端末のブラウザに保存されます。別の端末へ移すときは「保存一覧」タブのバックアップを使ってください。</p>
  </details>
 </section>
-<footer>初回に表示される見積はサンプルです（数字は基本フォーマットをもとに一部を省略し、現地EUR原価の行を1つ加えています）。</footer>
+<footer class="tinfo">初回に表示される見積はサンプルです（数字は基本フォーマットをもとに一部を省略し、現地EUR原価の行を1つ加えています）。</footer>
 </main>
 
-<div id="modal" hidden>
- <div class="panel" role="dialog" aria-modal="true" aria-labelledby="mh">
-  <div class="ph"><h2 id="mh">保存した見積</h2><button id="bClose">閉じる</button></div>
-  <div class="bk" id="lsTools" hidden style="margin:0 0 6px;border:0;padding:0"><button data-lf="all">全員の見積</button><button data-lf="mine">自分の見積</button><button id="bMig" hidden>この端末の見積を共有に移す</button></div>
-  <ul id="list"></ul>
-  <div class="bk"><button id="bExp">バックアップを書き出す（JSON）</button><label class="bkl"><button id="bImpB" type="button">バックアップを読み込む</button><input id="bImp" type="file" accept=".json,application/json" hidden></label></div>
- </div>
-</div>
+<div id="hist" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="hh"><div class="ph"><h2 id="hh">履歴</h2><button id="hClose">閉じる</button></div><div id="hbody"></div></div></div>
 <div id="xdlg" hidden>
  <div class="panel xp" role="dialog" aria-modal="true" aria-labelledby="xh">
   <h2 id="xh">書き出し前の確認</h2><div id="xbody"></div><div class="xbtns" id="xbtns"></div>
  </div>
 </div>
-<div id="pv" hidden role="dialog" aria-modal="true" aria-label="PDFプレビュー">
- <div class="pvbar"><b>プレビュー</b><span id="pvnote"></span><label class="pvl">表示 <select id="pvKind"><option value="ext">社外用</option><option value="int">社内用</option></select></label><label class="pvl">倍率 <select id="pvZoom"><option value="fit">幅に合わせる</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label><button id="pvPrint">印刷／PDF保存</button><button id="pvPdf" class="pri">書き出し</button><button id="pvClose">閉じる</button></div>
+<div id="pv" hidden aria-label="プレビュー">
+ <div class="pvbar"><b>プレビュー</b><span id="pvnote"></span><label class="pvl">表示 <select id="pvKind"><option value="ext">社外用</option><option value="int">社内用</option></select></label><label class="pvl">倍率 <select id="pvZoom"><option value="fit">幅に合わせる</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label><button id="pvPrint">印刷／PDF保存</button><button id="pvPdf" class="pri">Export</button><button id="pvClose" hidden>閉じる</button></div>
  <div id="pvbody"></div>
 </div>
 <div id="gd" hidden>
@@ -379,12 +463,24 @@ function sampleQuote(){return{id:uid(),title:'（サンプル）イベント運�
  {id:uid(),name:'ラウンジ費',rows:[R('進行台本費','打合せ含む',1,1,150000,'JPY',0,'JPY'),R('人件費','進行AD',1,2,30000,'JPY',25000,'JPY'),R('','音響オペレーター（現地）',1,1,50000,'JPY',280,'EUR'),R('機材費','持ち込み機材費',1,1,100000,'JPY',0,'JPY')]},
  {id:uid(),name:'美術費',rows:[R('','',1,1,'','JPY','','JPY')]},
  {id:uid(),name:'キャスティング費',rows:[R('','',1,1,'','JPY','','JPY')]}]}}
-function blankQuote(){return{id:uid(),title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
+function blankQuote(){return{id:uid(),product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
  cats:['運営制作費','ラウンジ費','美術費','キャスティング費'].map(n=>({id:uid(),name:n,rows:[R('','',1,1,'','JPY','','JPY')]}))}}
 if(!Array.isArray(quotes)||!quotes.length)quotes=[sampleQuote()];
 if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;
 let localQuotes=null;if(CLOUD){localQuotes=LS.get('mq.quotes',[])||[];quotes=[blankQuote()];curId=quotes[0].id}
-const Q=()=>quotes.find(x=>x.id===curId);
+/* 書き出し・ファイル名に使う案件名：製品名があれば【製品名】案件名 */
+const fullTitle=q=>{const p=String(q.product||'').trim(),t=String(q.title||'').trim();return p?`【${p}】${t}`:t};
+/* 以前の見積（案件名に【製品名】が入っている）は、開いたときに製品名と案件名に分ける */
+function splitProd(q){if(q.product!==undefined)return;const m=String(q.title||'').match(/^\s*【([^】]+)】\s*(.*)$/);q.product=m?m[1].trim():'';if(m)q.title=m[2]}
+/* 金額の欄：打ち込んだ時点で3桁ごとにカンマ。保存する値はカンマなしの数字 */
+const craw=v=>{const t=String(v??'').normalize('NFKC').replace(/[^\d.\-]/g,'');return t};
+function cfmt(v){v=craw(v);if(v===''||v==='-')return v;const neg=v.startsWith('-');v=v.replace(/-/g,'');const [i,...d]=v.split('.');
+ const ii=(i||'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+(ii||(d.length?'0':''))+(d.length?'.'+d.join(''):'')}
+document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('amt')||e.isComposing)return;
+ const pos=el.selectionStart??el.value.length,before=el.value.slice(0,pos).replace(/[^\d.\-]/g,'').length,nv=cfmt(el.value);if(nv===el.value)return;el.value=nv;
+ let k=0,c=0;while(c<nv.length&&k<before){if(/[\d.\-]/.test(nv[c]))k++;c++}try{el.setSelectionRange(c,c)}catch(x){}},true);
+document.addEventListener('compositionend',e=>{const el=e.target;if(el.classList&&el.classList.contains('amt')){el.value=cfmt(el.value);el.dispatchEvent(new Event('input',{bubbles:true}))}},true);
+const Q=()=>{const q=quotes.find(x=>x.id===curId);if(q)splitProd(q);return q};
 
 /* 売値はTTB、原価はTTSで円にし、提出通貨へはTTBで戻す（提出通貨で受け取った額を円にするレート） */
 /* 計算レート＝三菱UFJの仲値（TTM）＋通貨ごとの上乗せ。売値・原価とも同じレート */
@@ -410,28 +506,51 @@ function targetVal(r,q){if(!(+r.cost))return null;const c=conv(r.cost,r.cc,r.pc)
 
 /* ---------- 描画 ---------- */
 const curOpts=v=>CUR.map(c=>`<option${c===v?' selected':''}>${c}</option>`).join('');
-function rowH(r,ci,ri){const n=(f,v)=>`<input data-rf="${f}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
+function rowH(r,ci,ri){const n=(f,v)=>f==='price'||f==='cost'?`<input class="amt" data-rf="${f}" type="text" inputmode="decimal" autocomplete="off" value="${esc(cfmt(v))}">`:`<input data-rf="${f}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
  return `<div class="row" data-ri="${ri}">
-<label class="c-item"><span class="ml">項目</span><input data-rf="item" value="${esc(r.item)}" aria-label="項目"></label>
-<label class="c-desc"><span class="ml">内容（改行できます）</span><textarea class="ta" data-rf="desc" rows="1" aria-label="内容">${esc(r.desc)}</textarea></label>
-<label class="c-days"><span class="ml">日数</span>${n('days',r.days)}</label>
-<label class="c-qty"><span class="ml">数量</span>${n('qty',r.qty)}</label>
-<div class="c-price"><span class="ml">単価（売値）</span><div class="mon">${n('price',r.price)}<select data-rf="pc" aria-label="単価の通貨">${curOpts(r.pc)}</select></div></div>
+<label class="c-item"><span class="ml">PRODUCT<span class="jp">（項目）</span></span><input data-rf="item" value="${esc(r.item)}" aria-label="項目"></label>
+<label class="c-desc"><span class="ml">DESCRIPTION<span class="jp">（内容）</span></span><textarea class="ta" data-rf="desc" rows="1" aria-label="内容">${esc(r.desc)}</textarea></label>
+<label class="c-days"><span class="ml">DATE<span class="jp">（日数）</span></span>${n('days',r.days)}</label>
+<label class="c-qty"><span class="ml">Q'TY<span class="jp">（数量）</span></span>${n('qty',r.qty)}</label>
+<div class="c-price"><span class="ml">PRICE<span class="jp">（単価）</span></span><div class="mon">${n('price',r.price)}<select data-rf="pc" aria-label="単価の通貨">${curOpts(r.pc)}</select></div></div>
 <div class="c-cost"><span class="ml">原価</span><div class="mon">${n('cost',r.cost)}<select data-rf="cc" aria-label="原価の通貨">${curOpts(r.cc)}</select></div><button class="tg" data-act="target" data-o="t${ci}_${ri}" hidden></button></div>
-<div class="c-amt"><span class="ml">金額（提出通貨）</span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small></div>
+<div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small></div>
 <div class="c-m"><span class="ml">利益率</span><span class="chip" data-o="m${ci}_${ri}"></span></div>
 <button class="ib c-del" data-act="delrow" title="行を削除" aria-label="行を削除">×</button></div>`}
 function renderCats(){const q=Q();$('#cats').innerHTML=q.cats.map((c,ci)=>`<section class="cat" data-ci="${ci}">
-<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）"><select class="accsel" aria-label="勘定科目から選ぶ">${accOpts()}</select></div><label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail!==false?' checked':''}> 詳細ページ</label><span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
+<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><button type="button" class="accbtn" aria-label="科目の候補をすべて表示" aria-haspopup="listbox">科目 ▾</button></div><label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail!==false?' checked':''}> 詳細ページ</label><span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
 <div class="catbtn"><button class="ib cp" data-act="copycat" title="このカテゴリをコピー（自分の見積に貼り付けできます）" aria-label="カテゴリをコピー">⧉</button><button class="ib" data-act="up" title="上へ移動" aria-label="上へ移動"${ci?'':' disabled'}>↑</button><button class="ib" data-act="delcat" title="カテゴリを削除" aria-label="カテゴリを削除">×</button></div>
 <input class="catnote" data-cf="note" value="${esc(c.note)}" placeholder="補足（任意）例：但し破損等の保証は別途費用が必須／人件費込み" aria-label="カテゴリの補足"></div>
-<div class="rows"><div class="rh"><span>項目</span><span>内容</span><span>日数</span><span>数量</span><span>単価（売値）</span><span>原価</span><span>金額</span><span>利益率</span><span></span></div>
+<div class="rows"><div class="rh"><span>PRODUCT<small>（項目）</small></span><span>DESCRIPTION<small>（内容）</small></span><span>DATE<small>（日数）</small></span><span>Q'TY<small>（数量）</small></span><span>PRICE<small>（単価）</small></span><span>原価</span><span>AMOUNT<small>（金額）</small></span><span>利益率</span><span></span></div>
 ${c.rows.map((r,ri)=>rowH(r,ci,ri)).join('')}</div>
 <button class="add" data-act="addrow">＋ 行を追加</button></section>`).join('')||'<p class="hint">カテゴリがありません。下のボタンで追加してください。</p>'}
+/* ツール作成時から入っている科目（削除できない） */
+const BUILTIN_ACC=new Set([...STD,'運営制作費','ラウンジ費','美術費','キャスティング費']);
+const canDelAcc=a=>!BUILTIN_ACC.has(a);
+const kana=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
+let accPop=null,accInp=null,accIdx=-1;
+function accGroups(){return [['登録した科目',settings.accounts.slice()]].concat(ACC.map(([g,l])=>[g,l.filter(a=>!settings.accounts.includes(a))]))}
+function openAcc(inp,all){accInp=inp;if(!accPop){accPop=document.createElement('div');accPop.id='accPop';accPop.setAttribute('role','listbox');document.body.appendChild(accPop);
+  accPop.addEventListener('pointerdown',e=>{e.preventDefault();const x=e.target.closest('.ax'),p=e.target.closest('.ap');
+   if(x){const a=x.dataset.a;if(!canDelAcc(a))return;const i=settings.accounts.indexOf(a);if(i>=0){settings.accounts.splice(i,1);LS.set('mq.settings',settings);refreshAcc();toast(`「${a}」を候補から削除しました`)}drawAcc(accPop.dataset.all==='1')}
+   else if(p)pickAcc(p.dataset.a)})}
+ accPop.dataset.all=all?'1':'';drawAcc(all)}
+function drawAcc(all){if(!accPop||!accInp)return;const v=all?'':String(accInp.value||'').trim(),k=kana(v);let html='',n=0;
+ const hl=a=>{if(!k)return esc(a);const i=kana(a).indexOf(k);return i<0?esc(a):esc(a.slice(0,i))+'<mark>'+esc(a.slice(i,i+v.length))+'</mark>'+esc(a.slice(i+v.length))};
+ accGroups().forEach(([g,l])=>{const m=k?l.filter(a=>kana(a).includes(k)&&a!==v):l;if(!m.length)return;
+  html+=`<div class="ah">${esc(k&&!n?'これですか？　'+g:g)}</div>`+m.map(a=>`<div class="ai" role="option" data-i="${n++}"><button type="button" class="ap" data-a="${esc(a)}">${hl(a)}</button>${canDelAcc(a)?`<button type="button" class="ax" data-a="${esc(a)}" aria-label="${esc(a)}を候補から削除" title="候補から削除">×</button>`:''}</div>`).join('')});
+ if(!n){closeAcc();return}
+ accPop.innerHTML=html;accIdx=-1;accInp.setAttribute('aria-expanded','true');accPop.hidden=false;placeAcc();requestAnimationFrame(placeAcc);setTimeout(placeAcc,250)}
+function placeAcc(){if(!accPop||!accInp||accPop.hidden)return;const r=accInp.closest('.cname').getBoundingClientRect(),below=innerHeight-r.bottom;
+ accPop.style.left=Math.max(8,r.left)+'px';accPop.style.width=Math.min(r.width,innerWidth-16)+'px';
+ if(below<220&&r.top>below){accPop.style.top='';accPop.style.bottom=(innerHeight-r.top+4)+'px'}else{accPop.style.bottom='';accPop.style.top=(r.bottom+4)+'px'}}
+function closeAcc(){if(accPop)accPop.hidden=true;if(accInp)accInp.setAttribute('aria-expanded','false');accInp=null;accIdx=-1}
+function pickAcc(a){const inp=accInp;if(!inp)return;const cat=inp.closest('.cat'),c=Q().cats[+cat.dataset.ci];c.name=a;inp.value=a;closeAcc();commit(false);inp.focus()}
+function moveAcc(d){if(!accPop||accPop.hidden)return false;const it=[...accPop.querySelectorAll('.ai')];if(!it.length)return false;accIdx=(accIdx+d+it.length)%it.length;it.forEach((e,i)=>e.classList.toggle('on',i===accIdx));it[accIdx].scrollIntoView({block:'nearest'});return true}
 function accOpts(){return `<option value="">科目から選ぶ</option>`+(settings.accounts.length?`<optgroup label="登録した科目">${settings.accounts.map(a=>`<option>${esc(a)}</option>`).join('')}</optgroup>`:'')+ACC.map(([g,l])=>`<optgroup label="${g}">${l.map(a=>`<option>${a}</option>`).join('')}</optgroup>`).join('')}
-function refreshAcc(){document.querySelectorAll('.accsel').forEach(e=>e.innerHTML=accOpts());$('#accList').innerHTML=settings.accounts.length?settings.accounts.map((a,i)=>`<span class="tag">${esc(a)}<button data-act="accdel" data-i="${i}" aria-label="${esc(a)}を削除">×</button></span>`).join(''):'<span class="hint">まだありません。カテゴリ名に新しい科目を入力すると、ここに自動で登録されます。</span>'}
+function refreshAcc(){document.querySelectorAll('.accsel').forEach(e=>e.innerHTML=accOpts());$('#accList').innerHTML=settings.accounts.length?settings.accounts.map((a,i)=>`<span class="tag">${esc(a)}${canDelAcc(a)?`<button data-act="accdel" data-i="${i}" aria-label="${esc(a)}を削除">×</button>`:''}</span>`).join(''):'<span class="hint">まだありません。カテゴリ名に新しい科目を入力すると、ここに自動で登録されます。</span>'}
 function remember(n){n=String(n||'').trim();if(!n||STD.includes(n)||settings.accounts.includes(n))return;settings.accounts.push(n);LS.set('mq.settings',settings);refreshAcc();toast(`「${n}」を科目に登録しました`)}
-function fillInfo(){const q=Q();$('#subSel').innerHTML=curOpts(q.sub);document.querySelectorAll('[data-f]').forEach(e=>{e.value=q[e.dataset.f]??(e.dataset.f==='honor'?'御中':'')})}
+function fillInfo(){const q=Q();{const ps=[...new Set(quotes.map(x=>{splitProd(x);return String(x.product||'').trim()}).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));$('#prodList').innerHTML=ps.map(p=>`<option value="${esc(p)}">`).join('')}$('#subSel').innerHTML=curOpts(q.sub);document.querySelectorAll('[data-f]').forEach(e=>{e.value=e.classList.contains('amt')?cfmt(q[e.dataset.f]):q[e.dataset.f]??(e.dataset.f==='honor'?'御中':'')})}
 function fillSettings(){document.querySelectorAll('[data-is]').forEach(e=>{e.value=settings.issuer[e.dataset.is]??''});document.querySelectorAll('[data-ie]').forEach(e=>{e.value=settings.issuerEn[e.dataset.ie]??''});$('#thIn').value=settings.threshold}
 function renderRates(){$('#rgrid').innerHTML=`<div class="rr rrh"><span>通貨</span><span>仲値（TTM）</span><span>上乗せ（円）</span><span>計算レート</span></div>`+CUR.slice(1).map(c=>{const u=UNIT(c),v=rates.v[c]||{};return `<div class="rr"><b>${u>1?u+' ':''}${c}</b><span class="num">${fmtN(+(ttm(c)*u).toFixed(4))}<small>TTS ${fmtN(+(v.tts*u).toFixed(4))}／TTB ${fmtN(+(v.ttb*u).toFixed(4))}</small></span><input data-buf="${c}" type="number" inputmode="decimal" step="any" value="${+((settings.buffer[c]||0)*u).toFixed(4)}" aria-label="${c}の上乗せ（円）"><b class="num rate" data-o="rr_${c}"></b></div>`}).join('');
  const s=$('#rstat');
@@ -479,11 +598,11 @@ function mergeQuotes(){const st=LS.get('mq.quotes',null);if(!Array.isArray(st))r
 function persist(){if(CLOUD){cloudPersist();return}if(conflict){$('#saved').textContent='未保存（他のタブとの競合を解決してください）';return}
  mergeQuotes();const ok=LS.set('mq.quotes',quotes)&&LS.set('mq.cur',curId);knownIds=new Set(quotes.map(x=>x.id));
  $('#saved').textContent=ok?`保存済み ${tm(Date.now())}`:'この環境では保存できません'}
-function commit(struct){if(CLOUD&&!canEdit(Q())){toast('この見積は閲覧のみです。「複製して自分の見積にする」から使えます');renderAll();return}Q().updated=Date.now();persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
+function commit(struct){if(!canEdit(Q())){toast(Q().closed?'ロック中の見積は編集できません':'閲覧のみの権限です');renderAll();return}Q().updated=Date.now();if(CLOUD)editGuard(Q());persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
 function showConflict(cloud){conflict=true;if(cloud)$('#confT').textContent='この見積が、別の人（または別のタブ）で先に変更されました。';$('#conf').hidden=false;$('#saved').textContent='未保存（他のタブとの競合を解決してください）'}
 window.addEventListener('storage',e=>{if(CLOUD||e.key!=='mq.quotes')return;const st=LS.get('mq.quotes',[]);if(!Array.isArray(st))return;
  const s=st.find(x=>x.id===curId),me=Q();const stale=s&&me&&(+s.updated||0)>(+me.updated||0)&&JSON.stringify(s)!==JSON.stringify(me);
- mergeQuotes();knownIds=new Set(quotes.map(x=>x.id));if(stale)showConflict();if(!$('#modal').hidden)renderList()});
+ mergeQuotes();knownIds=new Set(quotes.map(x=>x.id));if(stale)showConflict();if(listOpen())renderList()});
 function resolveConflict(keepMine){if(CLOUD){cloudResolve(keepMine);return}const st=LS.get('mq.quotes',[]),s=st.find(x=>x.id===curId);conflict=false;$('#conf').hidden=true;
  if(keepMine){const mine=JSON.parse(JSON.stringify(Q()));mine.id=uid();mine.title=(mine.title||'')+'（別タブ）';mine.updated=Date.now();
   const i=quotes.findIndex(x=>x.id===curId);if(s&&i>=0)quotes[i]=s;quotes.push(mine);curId=mine.id;persist();renderAll();toast('このタブの内容を「（別タブ）」として別に保存しました')}
@@ -500,31 +619,74 @@ async function fetchRates(){rates.loading=true;renderRates();let got=false;
  rates.loading=false;rates.ok=got;LS.set('mq.rates2',{v:rates.v,date:rates.date,at:rates.at,kind:rates.kind,stale:rates.stale});renderRates();refresh()}
 
 /* ---------- 共有データ（Firebase） ---------- */
-let me=null,roles={owners:[OWNER0],invited:[]},fdb=null,lastSynced={},remoteById={},pendingIds=new Set(),saveTimer=null,saving=false,cloudReady=false,notified=false,listFilter='all';
-const META=['rev','createdBy','createdByName','createdAt','updatedAt','updatedBy','updatedByName'];
+const OWNERS_FIXED=[OWNER0,'info@alonzo.jp'];
+let me=null,roles={owners:OWNERS_FIXED.slice(),editors:[],viewers:[]},rolesReady=false,fdb=null,lastSynced={},remoteById={},pendingIds=new Set(),saveTimer=null,saving=false,cloudReady=false,notified=false,listFilter='all';
+const LKEYS=['lockBy','lockName','lockSid','lockAt'];
+const META=['rev','createdBy','createdByName','createdAt','updatedAt','updatedBy','updatedByName',...LKEYS];
 const strip=q=>{const o=JSON.parse(JSON.stringify(q||{}));META.forEach(k=>delete o[k]);return o};
 const sj=q=>JSON.stringify(strip(q));
-const isOwner=()=>!CLOUD||!!(me&&(me.email===OWNER0||(roles.owners||[]).includes(me.email)));
-const canEdit=q=>!CLOUD||!q||isOwner()||!q.createdBy||!!(me&&q.createdBy===me.email);
+/* 権限（運営マニュアルMakerと同じ）：オーナー＝全権／閲覧・編集／閲覧のみ。メンバー以外は使えない */
+const roleOf=e=>!e?'':roles.owners.includes(e)?'owners':roles.editors.includes(e)?'editors':roles.viewers.includes(e)?'viewers':'';
+const isOwner=()=>!CLOUD||!!(me&&roleOf(me.email)==='owners');
+const isEditor=()=>!CLOUD||!!(me&&['owners','editors'].includes(roleOf(me.email)));
+const isMember=()=>!CLOUD||!!(me&&roleOf(me.email));
+const canEdit=q=>!(q&&q.closed)&&(!CLOUD||isEditor());
+/* 編集は1人ずつ（閲覧は何人でも）：最初に書き換えた人に「編集中」の印。ほかの人の変更は共有に保存しない */
+const SID=uid(),LOCK_TTL=3*60*1000,LOCK_IDLE=10*60*1000,LOCK={mine:null,blocked:null,last:0,timer:null,pending:null,told:null};
+const tsMs=v=>v&&v.toMillis?v.toMillis():(typeof v==='number'?v:0);
+function lockOf(id){const r=remoteById[id];if(!r||!r.lockBy||r.lockSid===SID)return null;const t=tsMs(r.lockAt);if(!t||Date.now()-t>LOCK_TTL)return null;return{email:r.lockBy,name:r.lockName||r.lockBy}}
+async function lockTake(id){const ref=fdb.collection('quotes').doc(id);
+ return fdb.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists)return true;const c=s.data(),t=tsMs(c.lockAt);
+  if(c.lockBy&&c.lockSid!==SID&&t&&Date.now()-t<LOCK_TTL)return{email:c.lockBy,name:c.lockName||c.lockBy};
+  tx.update(ref,{lockBy:me.email,lockName:me.name,lockSid:SID,lockAt:firebase.firestore.FieldValue.serverTimestamp()});return true})}
+async function lockRelease(){const id=LOCK.mine;LOCK.mine=null;clearInterval(LOCK.timer);LOCK.timer=null;if(!id||!fdb)return;
+ try{const ref=fdb.collection('quotes').doc(id);await fdb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.exists&&s.data().lockSid===SID)tx.update(ref,{lockBy:'',lockName:'',lockSid:'',lockAt:null})})}catch(e){}}
+function lockBeat(){if(!LOCK.mine)return;if(Date.now()-LOCK.last>LOCK_IDLE&&!pendingIds.size){lockRelease();return}
+ fdb.collection('quotes').doc(LOCK.mine).update({lockAt:firebase.firestore.FieldValue.serverTimestamp(),lockSid:SID,lockBy:me.email,lockName:me.name}).catch(()=>{})}
+function lockBlock(id,o){LOCK.blocked=id;if(LOCK.told!==id){LOCK.told=id;toast(`${o.name}が編集中のため、この変更は保存されません`)}if(id===curId){$('#saved').textContent=`${o.name}が編集中・あなたの変更は保存されません`;applyRO()}}
+function editGuard(q){if(!(CLOUD&&me&&cloudReady&&q))return true;LOCK.last=Date.now();const o=lockOf(q.id);if(o){lockBlock(q.id,o);return false}
+ if(LOCK.blocked===q.id){LOCK.blocked=null;LOCK.told=null;applyRO()}
+ if(LOCK.mine!==q.id&&LOCK.pending!==q.id&&(lastSynced[q.id]!==undefined||remoteById[q.id])){if(LOCK.mine)lockRelease();LOCK.pending=q.id;
+  lockTake(q.id).then(r=>{LOCK.pending=null;if(r===true){LOCK.mine=q.id;LOCK.last=Date.now();if(!LOCK.timer)LOCK.timer=setInterval(lockBeat,60000)}else lockBlock(q.id,r)}).catch(()=>{LOCK.pending=null})}
+ return true}
+/* 別の見積を開く・新規の前：いまの見積を保存して「編集中」の印を外す */
+/* 編集中の人がいたときの「別の見積として保存」：自分の変更はコピーに移し、元の見積は共有の内容に戻す */
+async function saveAsCopy(){const q=Q(),n=cloneAsMine(q,'（コピー）'),r=remoteById[q.id],i=quotes.findIndex(x=>x.id===q.id);
+ if(r&&i>=0){quotes[i]=JSON.parse(JSON.stringify(r));lastSynced[r.id]=sj(r)}pendingIds.delete(q.id);LOCK.blocked=null;LOCK.told=null;
+ quotes.push(n);curId=n.id;pendingIds.add(n.id);await flushSaves();renderAll();toast('別の見積として保存しました')}
+/* 案件終了のロック（オーナーだけ）：ロック中は誰も編集・削除できない。複製と書き出しはできる */
+async function setClosed(id,on){if(!isOwner())return;const q=quotes.find(x=>x.id===id);if(!q)return;
+ if(on&&!confirm(`「${fullTitle(q)||'案件名なし'}」をロックしますか？\nロック中は誰も編集・削除できません。複製と書き出しはできます。`))return;
+ if(on&&id===curId&&CLOUD&&pendingIds.size)await flushSaves();
+ if(on){q.closed=true;q.closedBy=me?me.email:'';q.closedByName=me?me.name:'';q.closedAt=Date.now()}else{delete q.closed;delete q.closedBy;delete q.closedByName;delete q.closedAt}
+ q.updated=Date.now();
+ if(CLOUD){try{const o=lockOf(id);if(o&&on){toast(`${o.name}が編集中のため、いまはロックできません`);delete q.closed;return}await cloudSave(q);if(on&&LOCK.mine===id)await lockRelease()}catch(e){toast('ロックを変更できませんでした（'+(e.code||e.message)+'）');return}}else persist();
+ renderAll();if(listOpen())renderList();toast(on?'ロックしました':'ロックを外しました')}
+async function leaveCur(){if(!CLOUD)return;if(pendingIds.size)try{await flushSaves()}catch(e){}await lockRelease();LOCK.blocked=null;LOCK.told=null}
 const creatorName=q=>!CLOUD?'':(q.createdBy?(me&&q.createdBy===me.email?'自分':(q.createdByName||q.createdBy)):'自分');
-function cloneAsMine(src,suffix){const o=strip(src);o.id=uid();o.title=(o.title||'')+(suffix||'');o.date=today();o.updated=Date.now();o.cats.forEach(c=>{c.id=uid();c.rows.forEach(r=>r.id=uid())});if(CLOUD&&me){o.createdBy=me.email;o.createdByName=me.name}return o}
+function cloneAsMine(src,suffix){const o=strip(src);delete o.estNo;delete o.importBase;delete o.closed;delete o.closedBy;delete o.closedByName;delete o.closedAt;o.id=uid();o.title=(o.title||'')+(suffix||'');o.date=today();o.updated=Date.now();o.cats.forEach(c=>{c.id=uid();c.rows.forEach(r=>r.id=uid())});if(CLOUD&&me){o.createdBy=me.email;o.createdByName=me.name}return o}
 const setSaved=()=>{$('#saved').textContent=`共有に保存済み ${tm(Date.now())}`};
-function cloudPersist(){LS.set('mq.cur',curId);if(!me)return;const q=Q();if(q&&canEdit(q)&&sj(q)!==lastSynced[q.id])pendingIds.add(q.id);
- if(!pendingIds.size)return;$('#saved').textContent='保存中…';clearTimeout(saveTimer);saveTimer=setTimeout(flushSaves,800)}
-async function flushSaves(){if(saving){clearTimeout(saveTimer);saveTimer=setTimeout(flushSaves,500);return}saving=true;let err=null;
+/* 自動保存は10分ごと（「保存」ボタン・画面を離れたときはすぐ保存） */
+const AUTOSAVE=10*60*1000;let saveDue=0;const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function cloudPersist(){LS.set('mq.cur',curId);if(!me)return;const q=Q();
+ if(q&&canEdit(q)&&sj(q)!==lastSynced[q.id]){const o=lockOf(q.id);if(o||LOCK.blocked===q.id){if(o)lockBlock(q.id,o);return}pendingIds.add(q.id)}
+ if(!pendingIds.size)return;if(!saveTimer){saveDue=Date.now()+AUTOSAVE;saveTimer=setTimeout(()=>{saveTimer=null;flushSaves()},AUTOSAVE)}
+ $('#saved').textContent=`未保存の変更あり・${hhmm(saveDue)}に自動保存`}
+async function flushSaves(){if(saving){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;flushSaves()},500);return}clearTimeout(saveTimer);saveTimer=null;saving=true;let err=null;
  try{for(const id of [...pendingIds]){const q=quotes.find(x=>x.id===id);if(conflict&&id===curId)continue;
    if(!q||!canEdit(q)||sj(q)===lastSynced[id]){pendingIds.delete(id);continue}
-   try{await cloudSave(q);pendingIds.delete(id)}catch(e){pendingIds.delete(id);if(e&&e.code==='conflict'){if(id===curId)showConflict(true);else toast('別の人が先に更新したため、保存できなかった見積があります')}else err=e}}}
+   const o=lockOf(id);if(o){pendingIds.delete(id);lockBlock(id,o);continue}
+   try{await cloudSave(q);pendingIds.delete(id);snapshot(q,true).catch(()=>{})}catch(e){pendingIds.delete(id);if(e&&e.code==='conflict'){if(id===curId)showConflict(true);else toast('別の人が先に更新したため、保存できなかった見積があります')}else err=e}}}
  finally{saving=false}
- if(err)$('#saved').textContent='保存できませんでした（'+(err.code||err.message||err)+'）。通信を確認してください';else if(!conflict)setSaved()}
+ if(err)$('#saved').textContent='保存できませんでした（'+(err.code||err.message||err)+'）。通信を確認してください';else if(!conflict&&!(LOCK.blocked&&LOCK.blocked===curId))setSaved()}
 async function cloudSave(q){const ref=fdb.collection('quotes').doc(q.id),body=strip(q),json=JSON.stringify(body);let newRev=1,base=null;
  await fdb.runTransaction(async tx=>{const s=await tx.get(ref),ts=firebase.firestore.FieldValue.serverTimestamp();
-  if(!s.exists){base={createdBy:me.email,createdByName:me.name,createdAt:ts};newRev=1}
+  if(!s.exists){base={createdBy:me.email,createdByName:me.name,createdAt:ts,lockBy:me.email,lockName:me.name,lockSid:SID,lockAt:ts};newRev=1}
   else{const cur=s.data();if((cur.rev||0)!==(q.rev||0)){const e=new Error('conflict');e.code='conflict';throw e}
-   base={createdBy:cur.createdBy,createdByName:cur.createdByName||'',createdAt:cur.createdAt||ts};newRev=(cur.rev||0)+1}
+   base={createdBy:cur.createdBy,createdByName:cur.createdByName||'',createdAt:cur.createdAt||ts};LKEYS.forEach(k=>{if(cur[k]!==undefined)base[k]=cur[k]});newRev=(cur.rev||0)+1}
   tx.set(ref,{...body,...base,rev:newRev,updatedAt:ts,updatedBy:me.email,updatedByName:me.name})});
- q.rev=newRev;q.createdBy=base.createdBy;q.createdByName=base.createdByName;lastSynced[q.id]=json}
-function startSync(){fdb.collection('quotes').onSnapshot(snap=>{const remote=new Map();snap.forEach(d=>{const x=d.data();x.id=d.id;remote.set(d.id,x)});remoteById=Object.fromEntries(remote);
+ q.rev=newRev;q.createdBy=base.createdBy;q.createdByName=base.createdByName;lastSynced[q.id]=json;if(newRev===1){LOCK.mine=q.id;LOCK.last=Date.now();if(!LOCK.timer)LOCK.timer=setInterval(lockBeat,60000)}}
+function startSync(){fdb.collection('quotes').onSnapshot(snap=>{const remote=new Map();snap.forEach(d=>{const x=d.data();x.id=d.id;remote.set(d.id,x)});remoteById=Object.fromEntries([...remote].map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));
   const out=[];let rerender=!cloudReady;
   for(const [id,r] of remote){if(deletedIds.has(id))continue;const loc=quotes.find(x=>x.id===id),rj=sj(r);
    if(!loc){out.push(r);lastSynced[id]=rj;continue}
@@ -538,18 +700,23 @@ function startSync(){fdb.collection('quotes').onSnapshot(snap=>{const remote=new
    if(pick){quotes=quotes.filter(x=>lastSynced[x.id]!==undefined);curId=pick.id}else{const n=quotes[0]||blankQuote();n.createdBy=me.email;n.createdByName=me.name;quotes=[...quotes.filter(x=>x!==n),n];curId=n.id}}
   else if(!quotes.find(x=>x.id===curId)){const n=quotes.slice().sort((a,b)=>b.updated-a.updated)[0];if(n)curId=n.id;else{const b=blankQuote();b.createdBy=me.email;b.createdByName=me.name;quotes.push(b);curId=b.id}rerender=true}
   if(wasCur!==curId)rerender=true;
-  if(rerender){cloudReady=true;renderAll()}else refresh();applyRO();if(!$('#modal').hidden)renderList()},
+  if(LOCK.blocked===curId&&!lockOf(curId)){LOCK.blocked=null;LOCK.told=null;if(!pendingIds.size)setSaved()}
+  if(rerender){cloudReady=true;renderAll()}else refresh();applyRO();if(listOpen())renderList()},
  e=>toast('共有データを読み込めません（'+(e.code||e.message)+'）'))}
 function cloudResolve(keepMine){const r=remoteById[curId];conflict=false;$('#conf').hidden=true;const i=quotes.findIndex(x=>x.id===curId);
  if(keepMine){const mine=cloneAsMine(Q(),'（コピー）');if(r&&i>=0){quotes[i]=JSON.parse(JSON.stringify(r));lastSynced[r.id]=sj(r)}quotes.push(mine);curId=mine.id;pendingIds.add(mine.id);persist();renderAll();toast('自分の変更を「（コピー）」として別に保存しました')}
  else{if(r&&i>=0){quotes[i]=JSON.parse(JSON.stringify(r));lastSynced[r.id]=sj(r)}renderAll();toast('最新の内容を表示しました')}}
-function applyRO(){const q=Q(),ro=CLOUD&&!canEdit(q);document.body.classList.toggle('ro',ro);
- const bar=$('#roBar');if(bar){bar.hidden=!ro;if(ro)$('#roWho').textContent=(q.createdByName||q.createdBy||'他の人')+'さん'}
+function applyRO(){const q=Q(),ro=!canEdit(q);document.body.classList.toggle('ro',ro);
+ const bar=$('#roBar'),lk=CLOUD&&!ro&&q&&LOCK.blocked===q.id?lockOf(q.id):null;
+ if(bar){bar.hidden=!(ro||lk);bar.classList.toggle('lock',!!lk);
+  if(ro&&q&&q.closed)bar.innerHTML=`<b>案件終了のためロック中です</b><span>${esc(q.closedByName||'オーナー')}がロックしました。編集と削除はできません。複製と書き出しはできます。</span>${isEditor()?'<button data-act="dupcur">複製する</button>':''}${isOwner()?'<button class="pri" data-act="unclose">ロックを外す</button>':''}`;
+  else if(ro)bar.innerHTML='<b>閲覧のみの権限です</b><span>編集はできませんが、数字や項目の選択・コピー、書き出しはできます。</span>';
+  else if(lk)bar.innerHTML=`<b>${esc(lk.name)}が編集中です</b><span>あなたの変更は保存されません。保存したいときは別の見積として保存してください。</span><button class="pri" data-act="saveas">別の見積として保存</button>`}
  document.querySelectorAll('#info input,#info textarea,#cats input:not([type=checkbox]),#cats textarea').forEach(e=>{e.readOnly=ro});
  document.querySelectorAll('#info select,#cats select,#cats input[type=checkbox]').forEach(e=>{if(e.id==='honorSel'&&!ro)return;e.disabled=ro});
  if(!ro){const hs=$('#honorSel');if(hs)hs.disabled=q.lang==='en'}
  const clip=LS.get('mq.clip',null),bp=$('#bPaste');if(bp){bp.hidden=ro||!clip;if(clip)bp.textContent=`＋ コピーしたカテゴリ「${clip.name||'無名'}」を貼り付け`}
- const who=$('#who');if(who)who.textContent=CLOUD&&me?`${me.name}${isOwner()?'（オーナー）':''}`:'';$('#bOut').hidden=!(CLOUD&&me);
+ const who=$('#who');if(who)who.textContent=CLOUD&&me?`${me.name}・${{owners:'オーナー',editors:'閲覧・編集',viewers:'閲覧のみ'}[roleOf(me.email)]||''}`:'';$('#bOut').hidden=!(CLOUD&&me);
  $('#memSet').hidden=!(CLOUD&&me&&isOwner())}
 const loginMsg=t=>{$('#loginMsg').textContent=t};
 async function initCloud(){$('#login').hidden=false;
@@ -559,24 +726,32 @@ async function initCloud(){$('#login').hidden=false;
  firebase.auth().onAuthStateChanged(u=>{if(u)onLogin(u);else{me=null;$('#login').hidden=false}})}
 async function onLogin(u){const email=String(u.email||'').toLowerCase();
  if(!email.endsWith('@'+DOMAIN)){try{await firebase.auth().signOut()}catch(e){}loginMsg(`@${DOMAIN} のGoogleアカウントでログインしてください（${email}）`);return}
- me={email,name:u.displayName||email};$('#login').hidden=true;
+ me={email,name:u.displayName||email};loginMsg('メンバー情報を確認しています…');
  fdb.collection('logins').add({email,name:me.name,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
- fdb.collection('config').doc('roles').onSnapshot(d=>{const x=d.exists?d.data():{};roles={owners:[OWNER0,...(x.owners||[]).filter(e=>e!==OWNER0)],invited:x.invited||[]};checkInvite();applyRO();renderMem();ownerAlert();if(!$('#modal').hidden)renderList()},()=>{});
- startSync()}
-function checkInvite(){if(!me||notified)return;if(me.email===OWNER0||roles.owners.includes(me.email)||roles.invited.includes(me.email))return;notified=true;
+ fdb.collection('config').doc('roles').onSnapshot(d=>{const x=d.exists?d.data():{},u=v=>[...new Set((v||[]).map(e=>String(e).trim().toLowerCase()).filter(Boolean))];
+  const owners=u([...OWNERS_FIXED,...(x.owners||[])]),editors=u([...(x.editors||[]),...(x.invited||[])]).filter(e=>!owners.includes(e)),viewers=u(x.viewers||[]).filter(e=>!owners.includes(e)&&!editors.includes(e));
+  roles={owners,editors,viewers};
+  if(!isMember()){$('#login').hidden=false;loginMsg(`${email} はメンバーに登録されていません。オーナーに追加を依頼してください。`);checkInvite();return}
+  $('#login').hidden=true;if(!rolesReady){rolesReady=true;startSync()}
+  applyRO();renderMem();ownerAlert();if(listOpen())renderList()},e=>loginMsg('メンバー情報を読み込めませんでした（'+(e.code||e.message)+'）'))}
+function checkInvite(){if(!me||notified||isMember())return;notified=true;
  if(NOTIFY_URL)fetch(NOTIFY_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:me.email,name:me.name})}).catch(()=>{})}
 let ownerChecked=false;
 async function ownerAlert(){if(ownerChecked||!(CLOUD&&me&&isOwner()))return;ownerChecked=true;
  try{const last=+LS.get('mq.lastLoginSeen',0)||0,s=await fdb.collection('logins').orderBy('at','desc').limit(50).get();const hits=new Map();let newest=last;
-  s.forEach(d=>{const r=d.data(),t=r.at&&r.at.toMillis?r.at.toMillis():0;if(t>newest)newest=t;if(t>last&&!(r.email===OWNER0||roles.owners.includes(r.email)||roles.invited.includes(r.email)))hits.set(r.email,r.name||r.email)});
+  s.forEach(d=>{const r=d.data(),t=r.at&&r.at.toMillis?r.at.toMillis():0;if(t>newest)newest=t;if(t>last&&!roleOf(r.email))hits.set(r.email,r.name||r.email)});
   LS.set('mq.lastLoginSeen',newest);
-  if(hits.size){const t=$('#toast');t.innerHTML=`<span>前回以降、招待リスト外のログインがありました：${esc([...hits.values()].join('、'))}</span><button data-act="seeLogins">確認する</button>`;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),12000)}}
+  if(hits.size){const t=$('#toast');t.innerHTML=`<span>前回以降、メンバー以外のログインがありました：${esc([...hits.values()].join('、'))}</span><button data-act="seeLogins">確認する</button>`;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),12000)}}
  catch(e){}}
-function renderMem(){if(!(CLOUD&&me&&isOwner()))return;const a=$('#memInv'),b=$('#memOwn');if(document.activeElement!==a)a.value=(roles.invited||[]).join('\n');if(document.activeElement!==b)b.value=(roles.owners||[]).join('\n')}
+let memDraft=null;
+function renderMem(force){if(!(CLOUD&&me&&isOwner()))return;if(!memDraft||force){memDraft={};['owners','editors','viewers'].forEach(k=>roles[k].forEach(e=>{memDraft[e]=k}))}
+ const RL={owners:'オーナー',editors:'閲覧・編集',viewers:'閲覧のみ'};
+ $('#memRows').innerHTML=Object.entries(memDraft).sort((a,b)=>['owners','editors','viewers'].indexOf(a[1])-['owners','editors','viewers'].indexOf(b[1])||a[0].localeCompare(b[0])).map(([e,k])=>OWNERS_FIXED.includes(e)?`<tr><td>${esc(e)}</td><td>オーナー</td><td></td></tr>`:
+  `<tr><td>${esc(e)}</td><td><select data-me="${esc(e)}">${Object.entries(RL).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${l}</option>`).join('')}</select></td><td><button data-mx="${esc(e)}">外す</button></td></tr>`).join('')}
 async function loadLogins(){if(!(CLOUD&&me&&isOwner()))return;const L=$('#loginLog');L.innerHTML='<li class="hint">読み込み中…</li>';
  try{const s=await fdb.collection('logins').orderBy('at','desc').limit(40).get();const rows=[];s.forEach(d=>rows.push(d.data()));
-  L.innerHTML=rows.map(r=>{const t=r.at&&r.at.toDate?r.at.toDate():null,inv=r.email===OWNER0||roles.owners.includes(r.email)||roles.invited.includes(r.email);
-   return `<li><div><b>${esc(r.name||r.email)}</b><span>${esc(r.email)}　${t?esc(t.toLocaleString('ja-JP')):''}</span></div>${inv?'':'<span class="chip" data-s="bad">招待外</span>'}</li>`}).join('')||'<li class="hint">まだ記録がありません</li>'}
+  L.innerHTML=rows.map(r=>{const t=r.at&&r.at.toDate?r.at.toDate():null,inv=!!roleOf(r.email);
+   return `<li><div><b>${esc(r.name||r.email)}</b><span>${esc(r.email)}　${t?esc(t.toLocaleString('ja-JP')):''}</span></div>${inv?'':'<span class="chip" data-s="bad">メンバー外</span>'}</li>`}).join('')||'<li class="hint">まだ記録がありません</li>'}
  catch(e){L.innerHTML=`<li class="hint">読み込めませんでした（${esc(e.code||e.message)}）</li>`}}
 async function migrateLocal(){const L=(localQuotes||[]).filter(x=>x&&Array.isArray(x.cats));if(!L.length){toast('この端末に移す見積はありません');return}
  let n=0;for(const x of L){const o=cloneAsMine(x,'');o.date=x.date||o.date;quotes.push(o);try{await cloudSave(o);n++}catch(e){}}
@@ -588,12 +763,23 @@ function toLines(q){const c=String(q.client||'').trim(),a=String(q.attn||'').tri
  if(a)return (c?[c]:[]).concat([a+' 様']);
  return [c+(c&&h?' '+h:'')]}
 const MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/* 見積書No.：書き出すたびに1つ増える。読み込んだ見積は、数字を直した程度なら続きの番号、内容を大きく変えたらNo.1から */
+let xNo=null;
+const noSig=q=>[q.title,q.client,...(q.cats||[]).flatMap(c=>[c.name,c.note,...(c.rows||[]).flatMap(r=>[r.item,r.desc])])].map(v=>String(v||'').replace(/\s+/g,'')).filter(Boolean);
+function noPlan(q){const last=+q.estNo||0;
+ if(q.importBase){const a=new Set(q.importBase),b=noSig(q),same=b.filter(x=>a.has(x)).length,ratio=same/Math.max(1,a.size,b.length);
+  return ratio>=0.6?{no:last+1,why:`読み込んだ見積はNo.${last}。数字の修正程度なので続きの番号です`}:{no:1,why:`読み込んだ見積から内容を大きく変えたので、No.1からにしています`}}
+ return last?{no:last+1,why:`前回はNo.${last}で書き出し`}:{no:1,why:'初めての書き出し'}}
+const noFor=q=>xNo||noPlan(q).no;
+const dateNo=q=>`${dateTxt(q)}　No.${noFor(q)}`;
 const dateTxt=q=>{const m=String(q.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(q.lang==='en'&&m)return `${MONTH[+m[2]-1]} ${+m[3]}, ${m[1]}`;return jpDate(q.date)};
 /* 英語の見積では英語の自社情報を使う（空欄の項目は日本語のまま） */
 function issuerFor(q){const is=settings.issuer,e=settings.issuerEn||{};if(q.lang!=='en')return [is.company,is.dept,is.zip,is.addr,is.person];
  return [e.company||is.company,e.dept||is.dept,e.addr?'':is.zip,e.addr||is.addr,e.person||is.person]}
 /* 詳細ページを作らないカテゴリの一覧用：各行の「内容」（空なら「項目」）を改行でつなぐ */
 const catDesc=c=>(c.rows||[]).map(r=>String(r.desc||'').trim()||String(r.item||'').trim()).filter(Boolean).join('\n');
+/* 1ページ目のDESCRIPTION：補足（あれば）を先頭に、その下に詳細ページ案内か各行の内容 */
+const sumDesc=(c,see)=>[String(c.note||'').trim(),see||catDesc(c)].filter(Boolean).join('\n');
 const TX={ja:{q:'見積書',to:c=>(c||'')+' 御中',g1:'下記の通りお見積申しあげます。',g2:'ご検討の程お願い申しあげます。',proj:'案件名：',person:'担当者：',see:n=>`詳細は${n}P`,mg:'管理費',disc:'出精お値引き',tot:'トータル',cost:'原価',costT:'原価合計',pr:'利益',m:'利益率',tg:'目標売値',rt:'為替レート',prj:'粗利（円換算）'},
  en:{q:'QUOTATION',to:c=>'To: '+(c||''),g1:'We are pleased to submit our quotation as follows.',g2:'Thank you for your consideration.',proj:'Project: ',person:'Contact: ',see:n=>`See p.${n}`,mg:'Management fee',disc:'Special discount',tot:'Summary',cost:'Cost',costT:'Total cost',pr:'Profit',m:'Margin',tg:'Target price',rt:'Exchange rates',prj:'Profit (JPY)'}};
 function loadXL(){return window.ExcelJS?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>ng(new Error('ExcelJS'));document.head.appendChild(s)})}
@@ -624,14 +810,14 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
   [[1,19.5],[3,24],[4,18.75],[5,18.75],[6,18.75],[7,18.75],[8,18.75],[9,18.75],[10,18.75],[11,18.75],[12,7.5],[13,32.25],[14,8.25],[16,45],[19,26.25],[20,7.5]].forEach(([r,h])=>H(ws,r,h));
   if(manNote&&internal)put(ws,'C1',manNote,{bold:true,color:{argb:'FFD7263D'}});
   band(ws,2,PURPLE,5.25);
-  put(ws,'H3',dateTxt(q),{size:14},{horizontal:'right'});
+  put(ws,'H3',dateNo(q),{size:14},{horizontal:'right'});
   if(q.lang!=='en')put(ws,'C4','見積書',{size:12},{vertical:'bottom'});
   ws.addImage(wb._img.est,{tl:{col:2.02,row:4.15},ext:{width:430,height:50},editAs:'oneCell'});
   ws.addImage(wb._img.logo,{tl:{col:7.33,row:3.02},ext:{width:82,height:72},editAs:'oneCell'});
   {const iv=issuerFor(q);[['H7',iv[0]],['H8',iv[1]],['H9',iv[2]],['H10',iv[3]],['H11',t.person+(iv[4]||'')]].forEach(([a,v])=>put(ws,a,v||'',{},{horizontal:'right'}))}
   {const tl=toLines(q);ws.mergeCells('C8:D9');put(ws,'C8',tl.join('\n'),{size:tl.length>1?16:20},{horizontal:'left',wrapText:true})}
   put(ws,'C10',t.g1,{},{vertical:'bottom'});put(ws,'C11',t.g2,{},{vertical:'bottom'});
-  put(ws,'C13',t.proj+(q.title||''),{size:18,bold:true});
+  put(ws,'C13',t.proj+fullTitle(q),{size:18,bold:true});
   ws.mergeCells('A15:J15');ws.mergeCells('A16:J16');
   const lc=ws.getCell('A15');
   if(note){lc.value={richText:[{text:label,font:xf({size:14,color:{argb:'FFFFFFFF'}})},{text:'\n'+paren(note),font:xf({size:12,color:{argb:'FFFFFFFF'}})}]};H(ws,15,40)}
@@ -671,12 +857,12 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
   ws.pageSetup.printArea=`A1:J${s+3}`});
  /* トータル */
  head(tot,'A M O U N T');if(internal)ihead(tot,[t.cost,t.pr,t.m]);
- let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sh?t.see(pno[i]):catDesc(c);H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
+ let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sumDesc(c,sh?t.see(pno[i]):'');H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
   put(tot,'C'+r,c.name,{},{horizontal:'center',wrapText:true});put(tot,'D'+r,dsc,{},{horizontal:'left',vertical:'middle',wrapText:true});
   put(tot,'E'+r,1,{},{horizontal:'center'});put(tot,'F'+r,1,{},{horizontal:'center'});
   num(tot,'G'+r,sh?{formula:`${sh}!H${subRows[i]}`,result:kc.amt}:kc.amt);num(tot,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:kc.amt});
   if(internal){num(tot,'K'+r,sh?{formula:`${sh}!L${subRows[i]}`,result:kc.cost}:kc.cost);num(tot,'L'+r,{formula:`H${r}-K${r}`,result:kc.amt-kc.cost});pctc(tot,'M'+r,{formula:`IF(H${r}=0,"",L${r}/H${r})`})}
-  if(c.note&&String(c.note).trim()){H(tot,r+1,20);put(tot,'C'+(r+1),paren(c.note),{size:10},{horizontal:'center',vertical:'top',wrapText:true});H(tot,r+2,12);r+=3}else{H(tot,r+1,16);r+=2}});
+  H(tot,r+1,16);r+=2});
  const lastCat=Math.max(21,r-1),mr=r;H(tot,mr,33.75);
  put(tot,'C'+mr,q.mgLabel||t.mg,{},{horizontal:'center'});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
  num(tot,'H'+mr,{formula:`ROUND(SUM(H21:H${lastCat})*E${mr},${d})`,result:k.mg});
@@ -713,7 +899,7 @@ async function saveFile(name,blob,multi){
  toast(`書き出しました：${name}`);if(multi)await new Promise(r=>setTimeout(r,600));return true}
 const yymmdd=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/)||today().match(/^(\d{4})-(\d{2})-(\d{2})$/);return m[1].slice(2)+m[2]+m[3]};
 /* ファイル名のルール：「YYMMDD 案件名」＋任意の追記。同じ名前があれば _v2, _v3… */
-const fixedName=q=>`${yymmdd(q.date)} ${safe(q.title)||'案件名未設定'}`;
+const fixedName=q=>`${yymmdd(q.date)} ${safe(fullTitle(q))||'案件名未設定'}`;
 const baseName=q=>fixedName(q)+(String(q.fileNote||'').trim()?' '+safe(String(q.fileNote).trim()):'');
 const withV=(p,k)=>p.base+(k>1?`_v${k}`:'')+p.tail+p.ext;
 async function nameExists(name){const d=settings.drive,m=driveMode();
@@ -736,13 +922,14 @@ async function xlsxBlob(internal,man){await loadXL();const wb=new ExcelJS.Workbo
  /* 社外用は手動レートのシートだけ（先方に2種類の見積を渡さない）。社内用は正規＋手動を併記 */
  if(man&&!internal)buildInto(wb,false,man.R,'',man);else{buildInto(wb,internal,rStd,'',null);if(man)buildInto(wb,internal,man.R,'（手動レート）',man)}
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-async function exportAll(man){const btn=$('#bX'),old=btn.textContent;btn.disabled=true;btn.textContent='作成中…';
+async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=true;btn.disabled=true;btn.textContent='作成中…';
  try{const q=Q(),jobs=[];for(const f of fmtList())for(const k of kindList())jobs.push({f,k,part:filePart(q,f,k,man)});
   const ver=await pickVersion(jobs.map(j=>j.part));
   for(const j of jobs){btn.textContent=`作成中…（${j.f==='pdf'?'PDF':'Excel'}・${j.k?'社内用':'社外用'}）`;
    let blob;if(j.f==='pdf'){await loadPDFLibs();blob=await buildPDF(man?man.R:rStd,j.k,man)}else blob=await xlsxBlob(j.k,man);
-   const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false)break}}
- catch(e){toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old}}
+   const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false){done=false;break}}
+  if(done&&xNo&&!(CLOUD&&!canEdit(q))){q.estNo=xNo;delete q.importBase;commit(false)}}
+ catch(e){done=false;toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old;xNo=null}}
 /* ---------- PDF（社外用・見積フォーマットの形） ---------- */
 const loadScript=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('ライブラリを読み込めません'));document.head.appendChild(s)});
 async function loadPDFLibs(){if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
@@ -767,16 +954,16 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
  const cats=q.cats.map((c,i)=>{const kc=k.cats[i],rows=[];c.rows.forEach((r,j)=>{if(j>0&&String(r.item||'').trim())rows.push(`<tr class="sp"><td colspan="${NC}"></td></tr>`);const x=kc.rows[j];
    rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.amt)}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
   return{incl:c.detail!==false,label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
- const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${pn[i]?esc(t.see(pn[i])):esc(catDesc(c))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);
-   if(c.note&&String(c.note).trim())rows.push(`<tr class="nt"><td class="c">${esc(paren(c.note))}</td><td colspan="${NC-1}"></td></tr>`)});
+ const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,pn[i]?t.see(pn[i]):''))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);
+   });
   rows.push(`<tr style="height:46px"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
  const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
 function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=settings.issuer;const badge=internal?`<div class="ibadge">社内用・取扱注意${ctx.manNote?'　'+esc(ctx.manNote):''}</div>`:'';
  const head=first?`<div class="bar"></div><div class="hd"><div>${q.lang==='en'?'':'<div class="ja">見積書</div>'}<img class="est" src="${IMG_EST}"><div class="to">${toLines(q).map(esc).join('<br>')}</div><div class="gr">${esc(t.g1)}<br>${esc(t.g2)}</div></div>
-  <div class="hr"><div class="dt">${esc(dateTxt(q))}</div><img class="lg" src="${IMG_LOGO}"><div>${(iv=>[iv[0],iv[1],iv[2],iv[3]].filter(Boolean).map(esc).join('<br>')+'<br>'+esc(t.person+(iv[4]||'')))(issuerFor(q))}</div></div></div>
-  <div class="ttl">${esc(t.proj+(q.title||''))}</div><div class="amt"><div class="lb">${sh.label}</div>${sh.note?`<div class="nt">${sh.note}</div>`:''}<div class="v">${esc(fmt(sh.amount,S).replace('−','-'))}</div></div><div class="gy"></div>`
+  <div class="hr"><div class="dt">${esc(dateNo(q))}</div><img class="lg" src="${IMG_LOGO}"><div>${(iv=>[iv[0],iv[1],iv[2],iv[3]].filter(Boolean).map(esc).join('<br>')+'<br>'+esc(t.person+(iv[4]||'')))(issuerFor(q))}</div></div></div>
+  <div class="ttl">${esc(t.proj+fullTitle(q))}</div><div class="amt"><div class="lb">${sh.label}</div>${sh.note?`<div class="nt">${sh.note}</div>`:''}<div class="v">${esc(fmt(sh.amount,S).replace('−','-'))}</div></div><div class="gy"></div>`
   :`<div class="bar"></div><div class="cont">${sh.label}（続き）</div>`;
  const table=internal?`<table class="int"><colgroup><col style="width:15%"><col style="width:23%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:13%"><col style="width:13%"><col style="width:10%"></colgroup><thead><tr><th class="s">PRODUCT</th><th class="s">DESCRIPTION</th><th class="s">DATE</th><th class="s">Q'TY</th><th class="s">PRICE</th><th class="s">AMOUNT</th><th class="s ic">原価</th><th class="s ic">粗利率</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<table><colgroup><col style="width:19%"><col style="width:29%"><col style="width:10%"><col style="width:9%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>P R O D U C T</th><th>D E S C R I P T I O N</th><th class="s">D A T E</th><th class="s">Q' T Y</th><th>P R I C E</th><th>A M O U N T</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
  const foot=last?`<div class="ft"><div class="gy"></div><div class="sum"><div class="memo">MEMO${sh.memo?'\n'+esc(sh.memo):''}</div><table class="tot" style="width:auto"><tbody>${sh.foot.map(([l,v])=>`<tr><td class="l">${esc(l)}</td><td>${v}</td></tr>`).join('')}</tbody></table></div><div class="botbar"></div></div>`:'<div class="cont">次ページへ続く</div>';
@@ -804,7 +991,7 @@ async function buildPDF(R,internal,man){const{ctx,pages}=await buildPages(R,inte
   for(let i=0;i<pages.length;i++){box.innerHTML=pages[i];
    const cv=await html2canvas(box.firstChild,{scale:2.2,backgroundColor:'#ffffff',logging:false,width:794,height:1123,windowWidth:900});
    if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,297,undefined,'FAST')}
-  pdf.setProperties({title:(ctx.q.title||'見積書'),creator:settings.issuer.company||''});
+  pdf.setProperties({title:(fullTitle(ctx.q)||'見積書'),creator:settings.issuer.company||''});
   return pdf.output('blob')}
  finally{host.remove()}}
 /* ---------- Excel読み込み（過去の見積から作成） ---------- */
@@ -858,7 +1045,7 @@ function buildImport(sel){const{sheets,total}=impData,useT=total&&sel.includes(t
  else if(m=client.match(/^(.*?)[\s　]*(御中|様|殿)\s*$/)){client=m[1];honor=m[2]==='殿'?'様':m[2]}else honor='';
  if(/[a-z]{4,}/i.test(head.g1)&&!/[ぁ-んァ-ン一-龥]/.test(head.g1))lang='en';
  const title=head.title.replace(/^\s*(案件名|Project)\s*[：:]\s*/i,'');
- const q=blankQuote();Object.assign(q,{title,client,honor,lang,sub:'JPY',cats:[],discType:'amt',disc:0,memo:'',importedFrom:impData.file});
+ const q=blankQuote();Object.assign(q,{title,client,honor,lang,sub:'JPY',cats:[],discType:'amt',disc:0,memo:'',importedFrom:impData.file,estNo:+((String(head.date||'').match(/No\.?\s*(\d+)/i)||[])[1]||1)});
  const toRows=rows=>rows.map(r=>R(r.item,r.desc,r.days,r.qty,r.price,'JPY',r.cost,'JPY'));
  const used=new Set();
  if(useT){for(const r of total.rows){const sh=r.ref&&byName[r.ref];
@@ -871,6 +1058,7 @@ function buildImport(sel){const{sheets,total}=impData,useT=total&&sel.includes(t
   if(!useT){if(sh.mg&&!q.mgmt){q.mgmt=sh.mg.rate;if(!/^管理費$/.test(sh.mg.label))q.mgLabel=sh.mg.label}if(sh.disc)q.disc=(+q.disc||0)+sh.disc;if(sh.tax!=null)q.tax=sh.tax;if(sh.memo&&!q.memo)q.memo=sh.memo}}
  q.cats.forEach(c=>{if(c.name&&!STD.includes(c.name)&&!settings.accounts.includes(c.name))settings.accounts.push(c.name)});LS.set('mq.settings',settings);
  const orig=useT?total.sub:pick.reduce((a,s)=>a+(s.sub||0),0);
+ q.importBase=noSig(q);
  return{q,orig}}
 function doImport(){const sel=[...document.querySelectorAll('#impBody [data-i]')].filter(i=>i.checked).map(i=>impData.sheets[+i.dataset.i]);
  if(!sel.length){toast('シートを1つ以上選んでください');return}
@@ -878,7 +1066,7 @@ function doImport(){const sel=[...document.querySelectorAll('#impBody [data-i]')
  const k=calc(q),nRows=q.cats.reduce((a,c)=>a+c.rows.length,0),noCost=q.cats.reduce((a,c)=>a+c.rows.filter(r=>+r.price&&!+r.cost).length,0),same=orig!=null&&Math.abs(k.sub-orig)<1;
  $('#impBody').innerHTML=`<div class="isum">読み込みました：カテゴリ ${q.cats.length}件・明細 ${nRows}行<br>
   小計（税抜）：アプリ ${fmt(k.sub,'JPY')}　／　元のExcel ${orig!=null?fmt(orig,'JPY'):'不明'}　${orig==null?'':same?'<b class="ok">一致</b>':'<b class="ng">差があります</b>'}<br>
-  宛先：${esc(toLines(q).join(' ／ '))}　案件名：${esc(q.title||'（なし）')}<br>管理費 ${+q.mgmt||0}%・値引き ${fmt(q.disc||0,'JPY')}・税率 ${+q.tax||0}%</div>
+  宛先：${esc(toLines(q).join(' ／ '))}　案件名：${esc(fullTitle(q)||'なし')}<br>管理費 ${+q.mgmt||0}%・値引き ${fmt(q.disc||0,'JPY')}・税率 ${+q.tax||0}%</div>
   <p class="hint">${noCost?`原価が入っていない行が ${noCost} 行あります（粗利が高く出ます）。`:''}${orig!=null&&!same?'差がある場合は、元のExcelで手入力された金額や特殊な計算式がないか確認してください。':''}日付は今日、提出通貨はJPYにしています。追加分の行を足して使ってください。</p>`;
  $('#impBtns').innerHTML='<button class="pri" id="impClose2">見積を確認する</button>';window.scrollTo(0,0)}
 /* ---------- Googleドライブ保存 ---------- */
@@ -891,7 +1079,7 @@ const idb={open(){return new Promise((ok,ng)=>{const r=indexedDB.open('estilab',
  async set(k,v){try{const d=await this.open();return await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})}catch(e){return false}}};
 const destName=()=>{const m=driveMode(),d=settings.drive;return m==='mcp'?(d.mcp&&d.mcp.name)||'':m==='fs'?(fsHandle&&fsHandle.name)||'':''};
 function fileRow(){const q=Q();return `<div class="xfn"><span class="lb">ファイル名</span><span class="fx">${esc(fixedName(q))}</span><input id="fnNote" value="${esc(q.fileNote||'')}" placeholder="自由入力（任意）例：追加分" aria-label="ファイル名の追記"></div>
- <p class="hint xfp" id="fnPrev">${esc(fnPreview())}</p>${String(q.title||'').trim()?'':'<p class="xw">案件名が空欄です。「見積情報」で案件名を入れてください。</p>'}`}
+ <p class="hint xfp" id="fnPrev">${esc(fnPreview())}</p>${fullTitle(q)?'':'<p class="xw">案件名が空欄です。「見積情報」で案件名を入れてください。</p>'}`}
 function fnPreview(){const q=Q(),n=[];for(const f of fmtList())for(const k of kindList()){const p=filePart(q,f,k,false);n.push(p.base+p.tail+p.ext)}return `保存名：${n.join(' ／ ')}（同じ名前があれば _v2…）`}
 function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div>`}
 function driveRow(){const m=driveMode(),d=settings.drive;
@@ -933,7 +1121,7 @@ async function saveOut(name,blob,multi){const d=settings.drive;
 /* ---------- プレビュー ---------- */
 const rateLine=()=>{const u=usedCur(Q());return u.length?'計算レート：'+u.map(c=>rateTxt(c,rStd(c))).join('　'):''};
 let pvPages=[];
-async function preview(kind){const btn=$('#bV'),old=btn.textContent;kind=kind||LS.get('mq.pvKind','ext');$('#pvKind').value=kind;
+async function preview(kind){const btn=$('#vPrev'),old=btn.textContent;kind=kind||LS.get('mq.pvKind','ext');$('#pvKind').value=kind;
  btn.disabled=true;btn.textContent='作成中…';
  try{const{pages}=await buildPages(rStd,kind==='int');showPreview(pages)}
  catch(e){toast('プレビューを作れませんでした：'+(e.message||e))}
@@ -942,10 +1130,11 @@ function drawPreview(){const z=$('#pvZoom').value,body=$('#pvbody');
  const sc=z==='fit'?Math.min(1,(Math.min(body.clientWidth,900)-24)/794):(+z/100);
  body.style.alignItems=sc*794+24>body.clientWidth?'flex-start':'center';
  body.innerHTML=pvPages.map((h,i)=>`<div class="pvw" style="width:${794*sc}px;height:${1123*sc}px;margin-left:${sc*794+24>body.clientWidth?12:0}px"><div style="transform:scale(${sc});transform-origin:0 0;width:794px">${h}</div></div><div class="pvn">${i+1} / ${pvPages.length}</div>`).join('')}
+function setView(v){document.body.dataset.view=v;$('#vEdit').setAttribute('aria-selected',String(v!=='pv'));$('#vPrev').setAttribute('aria-selected',String(v==='pv'));if(v!=='pv')$('#pv').hidden=true;window.scrollTo(0,0)}
 function showPreview(pages){if(!document.getElementById('pcss')){const st=document.createElement('style');st.id='pcss';st.textContent=PCSS;document.head.appendChild(st)}
- pvPages=pages;$('#pv').hidden=false;$('#pvZoom').value=LS.get('mq.pvZoom','fit');
- $('#pvnote').textContent=`${pages.length}ページ　${$('#pvKind').value==='int'?'社内用（原価・粗利入り）':'社外用（クライアントに送る内容）'}　${rateLine()}`;
- drawPreview();$('#pvbody').scrollTop=0;$('#pvClose').focus()}
+ pvPages=pages;$('#pv').hidden=false;setView('pv');$('#pvZoom').value=LS.get('mq.pvZoom','fit');
+ $('#pvnote').textContent=`${pages.length}ページ　${$('#pvKind').value==='int'?'社内用':'社外用'}　${rateLine()}`;
+ drawPreview();$('#pvbody').scrollTop=0;$('#pvClose').focus();if(!(history.state&&history.state.pv))try{history.pushState({pv:1},'')}catch(e){}}
 /* 書き出し前のレート確認 */
 let xUsed=[];
 const usedCur=q=>{const u=new Set([q.sub]);q.cats.forEach(c=>c.rows.forEach(r=>{if(+r.price)u.add(r.pc);if(+r.cost)u.add(r.cc)}));return CUR.filter(c=>c!=='JPY'&&u.has(c))};
@@ -953,7 +1142,8 @@ const nowTxt=()=>{const d=new Date();return `${d.getMonth()+1}月${d.getDate()}�
 let xMode='all';const runExport=man=>exportAll(man);
 function askExport(){xUsed=usedCur(Q());
  $('#xh').textContent='書き出し';
- $('#xbody').innerHTML=kindRow()+fileRow()+driveRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
+ {const pl=noPlan(Q());var noRow=`<div class="xno"><span class="lb">見積書No.</span><input id="xNoIn" type="number" min="1" step="1" inputmode="numeric" value="${xNo||pl.no}" aria-label="見積書No."><span class="hint">${esc(pl.why)}</span></div>`}
+ $('#xbody').innerHTML=noRow+kindRow()+fileRow()+driveRow()+(xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。この見積は外貨を使っていないため、為替レートの確認はありません。</p>`)+(!xUsed.length?'':`<p class="hint" style="margin:0 0 8px">選んだファイルを書き出します。</p><p class="xq">本日（${nowTxt()}）のレート<br>${xUsed.map(c=>`<b class="num">${rateTxt(c,rStd(c))}</b>`).join('<br>')}<br>で書き出して良いですか？</p>
  <ul class="xd">${xUsed.map(c=>`<li>${c}：三菱UFJ銀行 ${esc(rates.date)} の仲値 ${fmtN(+(ttm(c)*UNIT(c)).toFixed(4))}円 ＋ 上乗せ ${fmtN(+((settings.buffer[c]||0)*UNIT(c)).toFixed(4))}円</li>`).join('')}</ul>${rates.ok?'':'<p class="xw">※最新の三菱UFJレートを確認できていません。日付を確認してください。</p>'}`);
  $('#xbtns').innerHTML=!xUsed.length?'<button class="pri" data-x="yes">書き出す</button><button data-x="cancel">キャンセル</button>':'<button class="pri" data-x="yes">はい（このまま書き出す）</button><button data-x="no">いいえ（レートを入力する）</button><button data-x="cancel">キャンセル</button>';
  $('#xdlg').hidden=false;$('#xbtns button').focus()}
@@ -962,29 +1152,63 @@ function askManual(){$('#xbody').innerHTML=`<p>計算に使うレートを入力
  const f=$('#xbody input');f&&(f.focus(),f.select())}
 $('#xdlg').addEventListener('input',e=>{if(e.target.id==='fnNote'){const q=Q();if(CLOUD&&!canEdit(q)){q.fileNote=e.target.value;$('#fnPrev').textContent=fnPreview();return}q.fileNote=e.target.value;q.updated=Date.now();persist();$('#fnPrev').textContent=fnPreview()}});
 $('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()}});
-$('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;return}if(!b)return;const x=b.dataset.x;
- if(x==='cancel')$('#xdlg').hidden=true;
- else if(x==='yes'){await drivePerm();$('#xdlg').hidden=true;runExport(null)}
+function takeNo(){const i=$('#xNoIn');if(!i)return true;const v=Math.floor(+i.value);if(!(v>=1)){toast('見積書No.は1以上の数字で入れてください');i.focus();return false}xNo=v;return true}
+$('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;xNo=null;return}if(!b)return;const x=b.dataset.x;
+ if(x==='cancel'){$('#xdlg').hidden=true;xNo=null}
+ else if(x==='yes'){if(!takeNo())return;await drivePerm();$('#xdlg').hidden=true;runExport(null)}
  else if(x==='drvchg'){pickDrive().then(()=>{const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()})}
- else if(x==='no')askManual();
+ else if(x==='no'){if(!takeNo())return;askManual()}
  else if(x==='back')askExport();
  else if(x==='manual'){await drivePerm();const m={};let bad=false;document.querySelectorAll('[data-xr]').forEach(i=>{const v=+i.value;if(!(v>0))bad=true;m[i.dataset.xr]=v/UNIT(i.dataset.xr)});
   if(bad){$('#xerr').textContent='0より大きい数字を入力してください';return}
   $('#xdlg').hidden=true;runExport({used:xUsed.slice(),vals:m,R:c=>c==='JPY'?1:(m[c]??rStd(c))})}});
 
 /* ---------- 一覧 ---------- */
-function renderList(){const L=quotes.slice().filter(x=>!CLOUD||listFilter==='all'||x.createdBy===(me&&me.email)||!x.createdBy).sort((a,b)=>b.updated-a.updated);
+const listOpen=()=>document.body.dataset.tab==='list';
+/* ---------- 予算管理：売上・外注費・粗利を円グラフと棒グラフで ---------- */
+const BG_COL=['#257de0','#00b894','#6a4ce2','#ee7fac','#008a17'],BG_OTHER='#9aa39e';
+function bgRows(){const per=$('#bgPer').value,kind=$('#bgKind').value,now=new Date(),y=now.getFullYear(),mo=now.getMonth();
+ const lm=new Date(y,mo-1,1),inPer=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})/);if(!m)return per==='all';const Y=+m[1],M=+m[2]-1;
+  return per==='all'||(per==='year'&&Y===y)||(per==='month'&&Y===y&&M===mo)||(per==='last'&&Y===lm.getFullYear()&&M===lm.getMonth())};
+ return quotes.filter(q=>q&&Array.isArray(q.cats)&&inPer(q.date)&&(kind==='all'||q.closed)).map(q=>{const k=calc(q),r=rStd(q.sub);
+  return{q,who:CLOUD?(q.createdByName||q.createdBy||'不明'):'自分',sales:Math.round(k.sub*r),cost:Math.round(k.cc*r),pr:k.prJ}})}
+function pieSVG(parts,label,pctOnly){const tot=parts.reduce((a,p)=>a+Math.max(0,p.v),0),R0=78,R1=46,C=90;if(!tot)return '<p class="empty">データがありません</p>';
+ let a0=-Math.PI/2,paths='';const pt=(r,a)=>`${(C+r*Math.cos(a)).toFixed(2)},${(C+r*Math.sin(a)).toFixed(2)}`;
+ parts.forEach(p=>{const v=Math.max(0,p.v);if(!v)return;const f=v/tot;if(f>=0.9999){paths+=`<circle cx="${C}" cy="${C}" r="${(R0+R1)/2}" fill="none" stroke="${p.c}" stroke-width="${R0-R1}"><title>${esc(p.n)}：100%</title></circle>`;return}
+  const a1=a0+f*2*Math.PI,lg=f>0.5?1:0;paths+=`<path d="M${pt(R0,a0)} A${R0},${R0} 0 ${lg} 1 ${pt(R0,a1)} L${pt(R1,a1)} A${R1},${R1} 0 ${lg} 0 ${pt(R1,a0)} Z" fill="${p.c}"><title>${esc(p.n)}：${pctOnly?'':'¥'+fmtN(p.v)+'・'}${(f*100).toFixed(1)}%</title></path>`;a0=a1});
+ const lg=`<ul class="lgd">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.n)}${pctOnly?'':`<small>${tot?(Math.max(0,p.v)/tot*100).toFixed(1):0}%</small>`}</span><b>${pctOnly?(tot?(Math.max(0,p.v)/tot*100).toFixed(1):0)+'%':'¥'+fmtN(p.v)}</b></li>`).join('')}</ul>`;
+ return `<div class="pie"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="${esc(label)}">${paths}${pctOnly?'<text x="90" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">売上</text>':`<text x="90" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">合計</text><text x="90" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">¥${fmtN(tot)}</text>`}</svg>${lg}</div>`}
+function renderBudget(){const L=bgRows(),S=L.reduce((a,x)=>a+x.sales,0),Cs=L.reduce((a,x)=>a+x.cost,0),P=S-Cs;
+ const own=isOwner();
+ $('#bgKpi').innerHTML=(own?[['売上',`¥${fmtN(S)}`],['外注費',`¥${fmtN(Cs)}`],['粗利',`¥${fmtN(P)}`]]:[]).concat([['粗利率',S?(P/S*100).toFixed(1)+'%':'—'],['件数',L.length+'件']]).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('#bgPie1').innerHTML=pieSVG([{n:'外注費',v:Cs,c:BG_COL[0]},{n:'粗利',v:Math.max(0,P),c:BG_COL[1]}],'売上の内訳',!own);
+ const by=new Map();L.forEach(x=>{const o=by.get(x.who)||{n:x.who,v:0,c:0,p:0,k:0};o.v+=x.sales;o.c+=x.cost;o.p+=x.pr;o.k++;by.set(x.who,o)});
+ const ws=[...by.values()].sort((a,b)=>a.n.localeCompare(b.n,'ja'));
+ const names=[...new Set(quotes.map(q=>CLOUD?(q.createdByName||q.createdBy||'不明'):'自分'))].sort((a,b)=>a.localeCompare(b,'ja'));
+ const colOf=n=>{const i=names.indexOf(n);return i>=0&&i<BG_COL.length?BG_COL[i]:BG_OTHER};
+ const main=ws.filter(o=>colOf(o.n)!==BG_OTHER),rest=ws.filter(o=>colOf(o.n)===BG_OTHER);let pie2=main.map(o=>({n:o.n,v:o.v,c:colOf(o.n)}));if(rest.length)pie2.push({n:'その他',v:rest.reduce((a,o)=>a+o.v,0),c:BG_OTHER});
+ $('#bgPie2').innerHTML=pieSVG(pie2,'会社全体の売上に占める割合',true);
+ $('#bgTblBox').hidden=!own;if(!own){$('#bgTbl').innerHTML='';return}
+ $('#bgTbl').innerHTML=`<table class="bgt"><thead><tr><th>作成者</th><th>件数</th><th>売上</th><th>外注費</th><th>粗利</th><th>粗利率</th></tr></thead><tbody>${ws.map(o=>`<tr><td>${esc(o.n)}</td><td>${o.k}</td><td>¥${fmtN(o.v)}</td><td>¥${fmtN(o.c)}</td><td>¥${fmtN(o.p)}</td><td>${o.v?(o.p/o.v*100).toFixed(1)+'%':'—'}</td></tr>`).join('')}</tbody></table>`}
+$('#bgPer').addEventListener('change',renderBudget);$('#bgKind').addEventListener('change',renderBudget);
+function renderList(){const qv=kana(String($('#libQ').value||'').trim());
+ const L=quotes.slice().filter(x=>!CLOUD||listFilter==='all'||x.createdBy===(me&&me.email)||!x.createdBy).filter(x=>!qv||kana([fullTitle(x),x.client,x.date,creatorName(x)].join(' ')).includes(qv)).sort((a,b)=>b.updated-a.updated);
+ $('#libCnt').textContent=L.length;
+ {const q=Q(),k=calc(q),lk=CLOUD?lockOf(q.id):null;$('#libCur').innerHTML=`<div class="cur"><span class="lb">作業中</span><b>${esc(fullTitle(q)||'案件名なし')}</b><span>${esc(q.client||'宛先なし')}・${esc(q.date)}・${fmt(k.total,q.sub)}${lk?`<i class="lk">${esc(lk.name)}が編集中</i>`:''}</span><button data-act="gocur" class="pri">編集を続ける</button></div>`}
  $('#lsTools').hidden=!CLOUD;$('#bMig').hidden=!(CLOUD&&me&&(localQuotes||[]).length&&!LS.get('mq.migrated',null));document.querySelectorAll('[data-lf]').forEach(b=>b.classList.toggle('pri',b.dataset.lf===listFilter));
- $('#list').innerHTML=L.map(x=>{const k=calc(x);return `<li data-id="${x.id}" class="${x.id===curId?'cur':''}"><div><b>${esc(x.title||'（案件名なし）')}</b><span>${esc(x.client||'宛先なし')}・${esc(x.date)}・更新 ${tm(x.updated)}${CLOUD?'・作成 '+esc(creatorName(x)):''}${CLOUD&&!canEdit(x)?'（閲覧のみ）':''}</span></div><span class="num">${fmt(k.total,x.sub)}</span><span class="chip" data-s="${stat(k.m)}">${pct(k.m)}</span>
- <div class="lb"><button data-act="open">開く</button><button data-act="dup">複製</button>${isOwner()?'<button data-act="del">削除</button>':''}</div></li>`}).join('')||'<li class="hint">見積がありません</li>'}
-const openModal=()=>{renderList();$('#modal').hidden=false;$('#bClose').focus()};
-const closeModal=()=>{$('#modal').hidden=true};
+ $('#list').innerHTML=L.map(x=>{const k=calc(x);return `<li data-id="${x.id}" class="${x.id===curId?'cur':''}"><div><b>${esc(fullTitle(x)||'案件名なし')}</b><span>${esc(x.client||'宛先なし')}・${esc(x.date)}・更新 ${tm(x.updated)}${CLOUD?'・作成 '+esc(creatorName(x)):''}${CLOUD&&lockOf(x.id)?`<i class="lk">${esc(lockOf(x.id).name)}が編集中</i>`:''}${x.closed?'<i class="cl">ロック中</i>':''}</span></div><span class="num">${fmt(k.total,x.sub)}</span><span class="chip" data-s="${stat(k.m)}">${pct(k.m)}</span>
+ <div class="lb"><button data-act="open">開く</button>${isEditor()?'<button data-act="dup">複製</button>':''}${isOwner()?(x.closed?'<button data-act="unclose">ロックを外す</button>':'<button data-act="close">ロック</button>'):''}${isOwner()&&!x.closed?'<button data-act="del">削除</button>':''}</div></li>`}).join('')||'<li class="hint">見積がありません</li>'}
+const openModal=()=>showTab('list');const closeModal=()=>{};
+$('#libQ').addEventListener('input',renderList);
 
 /* ---------- イベント ---------- */
 const EDIT_ACTS=['addrow','delrow','delcat','up','target','dtlall'];
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,q=Q();
- if(EDIT_ACTS.includes(act)&&CLOUD&&!canEdit(q)){toast('この見積は閲覧のみです');return}
- if(act==='seeLogins'){$('#setbox').open=true;$('#setbox').scrollIntoView({block:'start'});loadLogins();$('#toast').classList.remove('on');return}
+ if(EDIT_ACTS.includes(act)&&!canEdit(q)){toast(q.closed?'ロック中の見積は編集できません':'閲覧のみの権限です');return}
+ if(act==='gocur'){showTab('info');return}
+ if(act==='saveas'){saveAsCopy();return}
+ if(act==='unclose'){setClosed(curId,false);return}
+ if(act==='seeLogins'){showTab('list',true);$('#memSet').scrollIntoView({block:'start'});loadLogins();$('#toast').classList.remove('on');return}
  if(act==='copycat'){const c=q.cats[+b.closest('.cat').dataset.ci];LS.set('mq.clip',JSON.parse(JSON.stringify(c)));applyRO();toast(`「${c.name}」をコピーしました。自分の見積で「貼り付け」できます`);return}
  if(act==='dupcur'){const o=cloneAsMine(q,'（コピー）');quotes.push(o);curId=o.id;persist();renderAll();window.scrollTo(0,0);toast('自分の見積として複製しました。自由に編集できます');return}
  const cat=b.closest('.cat'),ci=cat?+cat.dataset.ci:-1,rw=b.closest('.row'),ri=rw?+rw.dataset.ri:-1,li=b.closest('#list li');
@@ -995,12 +1219,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(act==='target'){const r=q.cats[ci].rows[ri],t=targetVal(r,q);if(t!=null){r.price=t;commit(true)}}
  else if(act==='undo'&&undoSnap){const i=quotes.findIndex(x=>x.id===undoSnap.id);if(i>=0){const keep={};META.forEach(k=>{if(quotes[i][k]!==undefined)keep[k]=quotes[i][k]});quotes[i]=Object.assign(JSON.parse(undoSnap.json),keep);quotes[i].updated=Date.now();curId=undoSnap.id;undoSnap=null;persist();renderAll();$('#toast').classList.remove('on')}}
  else if(act==='dtlall'){q.cats.forEach(c=>c.detail=b.dataset.v==='1');commit(true);toast(b.dataset.v==='1'?'すべてのカテゴリで詳細ページを作ります':'詳細ページを作らず、1ページ目（トータル）だけにします')}
- else if(act==='accdel'){settings.accounts.splice(+b.dataset.i,1);LS.set('mq.settings',settings);refreshAcc()}
+ else if(act==='accdel'){if(!canDelAcc(settings.accounts[+b.dataset.i]))return;settings.accounts.splice(+b.dataset.i,1);LS.set('mq.settings',settings);refreshAcc()}
 
  else if(li){const id=li.dataset.id;
-  if(act==='open'){curId=id;persist();renderAll();closeModal()}
-  else if(act==='dup'){const o=cloneAsMine(quotes.find(x=>x.id===id),'（コピー）');quotes.push(o);curId=o.id;persist();renderAll();closeModal();toast('複製しました')}
-  else if(act==='del'){if(!isOwner()){toast('削除はオーナーだけができます');return}if(!b.dataset.arm){b.dataset.arm='1';b.textContent='本当に削除する';return}
+  if(act==='open'){(async()=>{if(id!==curId)await leaveCur();curId=id;persist();renderAll();showTab('info')})()}
+  else if(act==='dup'){if(!isEditor())return;(async()=>{await leaveCur();const o=cloneAsMine(quotes.find(x=>x.id===id),'（コピー）');quotes.push(o);curId=o.id;persist();if(CLOUD){pendingIds.add(o.id);await flushSaves()}renderAll();showTab('info');toast('複製しました')})()}
+  else if(act==='close'||act==='unclose'){setClosed(id,act==='close');return}
+  else if(act==='del'){if(!isOwner()){toast('削除はオーナーだけができます');return}if(quotes.find(x=>x.id===id)?.closed){toast('ロック中の見積は削除できません。先にロックを外してください');return}if(!b.dataset.arm){b.dataset.arm='1';b.textContent='本当に削除する';return}
    if(CLOUD){const bak=quotes.find(x=>x.id===id),onServer=lastSynced[id]!==undefined||!!remoteById[id];
     deletedIds.add(id);pendingIds.delete(id);delete lastSynced[id];quotes=quotes.filter(x=>x.id!==id);
     if(curId===id){const n=quotes.slice().sort((a,b)=>b.updated-a.updated)[0];if(n)curId=n.id;else{const nb=blankQuote();nb.createdBy=me.email;nb.createdByName=me.name;quotes.push(nb);curId=nb.id}LS.set('mq.cur',curId);renderAll()}
@@ -1009,39 +1234,86 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     return}
    deletedIds.add(id);quotes=quotes.filter(x=>x.id!==id);if(!quotes.length)quotes.push(blankQuote());if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;persist();renderAll();renderList()}}
 });
-$('#cats').addEventListener('input',e=>{const el=e.target,cat=el.closest('.cat');if(el.classList.contains('ta'))fitTA(el);if(!cat||el.classList.contains('accsel'))return;const c=Q().cats[+cat.dataset.ci];
- if(el.dataset.cf)c[el.dataset.cf]=el.type==='checkbox'?el.checked:el.value;else if(el.dataset.rf){c.rows[+el.closest('.row').dataset.ri][el.dataset.rf]=el.value}else return;commit(false)});
+$('#cats').addEventListener('input',e=>{const el=e.target,cat=el.closest('.cat');if(el.classList.contains('ta'))fitTA(el);if(el.classList.contains('catname'))openAcc(el,false);if(!cat||el.classList.contains('accsel'))return;const c=Q().cats[+cat.dataset.ci];
+ if(el.dataset.cf)c[el.dataset.cf]=el.type==='checkbox'?el.checked:el.value;else if(el.dataset.rf){c.rows[+el.closest('.row').dataset.ri][el.dataset.rf]=el.classList.contains('amt')?craw(el.value):el.value}else return;commit(false)});
 $('#cats').addEventListener('change',e=>{const el=e.target,cat=el.closest('.cat');if(!cat)return;const c=Q().cats[+cat.dataset.ci];
  if(el.classList.contains('accsel')){if(!el.value)return;c.name=el.value;el.value='';cat.querySelector('.catname').value=c.name;commit(false)}
  else if(el.dataset.cf==='name')remember(el.value)});
 $('#info').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const q=Q();if(CLOUD&&!canEdit(q))return;
- if(f==='sub'&&q.discType==='amt'&&+q.disc){q.disc=conv(q.disc,q.sub,e.target.value);$('[data-f="disc"]').value=q.disc;toast(`値引き金額を ${e.target.value} に換算しました`)}
- q[f]=e.target.value;commit(false)});
+ if(f==='sub'&&q.discType==='amt'&&+q.disc){q.disc=conv(q.disc,q.sub,e.target.value);$('[data-f="disc"]').value=cfmt(q.disc);toast(`値引き金額を ${e.target.value} に換算しました`)}
+ q[f]=e.target.classList.contains('amt')?craw(e.target.value):e.target.value;commit(false)});
 $('#setbox').addEventListener('input',e=>{const el=e.target;if(el.dataset.is)settings.issuer[el.dataset.is]=el.value;else if(el.dataset.ie)settings.issuerEn[el.dataset.ie]=el.value;else if(el.id==='thIn')settings.threshold=+el.value||0;else return;LS.set('mq.settings',settings);refresh()});
 $('#rgrid').addEventListener('input',e=>{const c=e.target.dataset.buf;if(!c)return;settings.buffer[c]=(+e.target.value||0)/UNIT(c);LS.set('mq.settings',settings);refresh()});
 
 $('#bRate').addEventListener('click',fetchRates);
 $('#bPaste').addEventListener('click',()=>{const clip=LS.get('mq.clip',null),q=Q();if(!clip||!canEdit(q))return;const c=JSON.parse(JSON.stringify(clip));c.id=uid();c.rows.forEach(r=>r.id=uid());q.cats.push(c);commit(true);toast(`「${c.name}」を貼り付けました`)});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('.accbtn');if(b){const inp=b.closest('.cname').querySelector('.catname');if(accInp===inp&&accPop&&!accPop.hidden)closeAcc();else{inp.focus();openAcc(inp,true)}return}
+ const inp=e.target.closest('.catname');if(inp&&!(accInp===inp&&accPop&&!accPop.hidden))openAcc(inp,true)});
+$('#cats').addEventListener('keydown',e=>{if(!e.target.classList.contains('catname')||!accPop||accPop.hidden||accInp!==e.target)return;
+ if(e.key==='ArrowDown'){if(moveAcc(1))e.preventDefault()}else if(e.key==='ArrowUp'){if(moveAcc(-1))e.preventDefault()}
+ else if(e.key==='Enter'&&accIdx>=0&&!e.isComposing){e.preventDefault();pickAcc(accPop.querySelectorAll('.ai')[accIdx].querySelector('.ap').dataset.a)}
+ else if(e.key==='Escape'){e.stopPropagation();closeAcc()}},true);
+$('#cats').addEventListener('focusout',e=>{if(e.target.classList.contains('catname'))setTimeout(()=>{const ae=document.activeElement;if(accInp&&ae!==accInp&&!(ae&&ae.closest&&ae.closest('#accPop')))closeAcc()},150)});
+document.addEventListener('pointerdown',e=>{if(accPop&&!accPop.hidden&&!e.target.closest('#accPop,.cname'))closeAcc()});
+window.addEventListener('scroll',placeAcc,true);window.addEventListener('resize',placeAcc);
 $('#bAddCat').addEventListener('click',()=>{const q=Q();q.cats.push({id:uid(),name:'新しいカテゴリ',rows:[R('','',1,1,'',q.sub,'',q.sub)]});commit(true);const ns=document.querySelectorAll('.catname');ns[ns.length-1]?.select();ns[ns.length-1]?.scrollIntoView({block:'center'})});
-$('#bNew').addEventListener('click',()=>{const n=blankQuote();if(CLOUD&&me){n.createdBy=me.email;n.createdByName=me.name}quotes.push(n);curId=n.id;persist();renderAll();window.scrollTo(0,0);toast('新しい見積を作りました')});
-$('#bList').addEventListener('click',openModal);$('#bClose').addEventListener('click',closeModal);
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();$('#xdlg').hidden=true;$('#pv').hidden=true;$('#gd').hidden=true}});
+$('#bNew').addEventListener('click',async()=>{if(CLOUD&&!isEditor()){toast('閲覧のみの権限です');return}await leaveCur();const n=blankQuote();if(CLOUD&&me){n.createdBy=me.email;n.createdByName=me.name}quotes.push(n);curId=n.id;persist();renderAll();showTab('info');toast('新しい見積を作りました')});
+
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#xdlg').hidden=true;if(!$('#hist').hidden)closeHist();else if(!$('#pv').hidden)closePreview();$('#gd').hidden=true}});
 $('#bX').addEventListener('click',()=>askExport());
 $('#bV').addEventListener('click',()=>preview());
-{const tw=$('#topWrap'),bf=$('#bFold');let heroVis=true;const mb=$('#miniBar');let open=true;
- const upd=()=>{mb.hidden=open&&heroVis};
- const setOpen=(o,save)=>{open=o;tw.classList.toggle('folded',!o);bf.textContent=o?'折りたたむ ▲':'開く ▼';bf.setAttribute('aria-expanded',String(o));if(save)LS.set('mq.sumOpen',o);upd()};
- try{if(LS.get('mq.sumOpen',null)===false)setOpen(false)}catch(e){}
- bf.addEventListener('click',()=>{const o=!open;setOpen(o,true);if(!o)tw.scrollIntoView({block:'nearest'})});
- try{new IntersectionObserver(es=>{heroVis=es[0].isIntersecting;upd()},{rootMargin:'-90px 0px 0px 0px'}).observe($('#hero'))}catch(e){heroVis=false}
- $('#mbToggle').addEventListener('click',()=>{setOpen(true,true);tw.scrollIntoView({block:'start',behavior:'smooth'})});upd()}
+/* 保存の履歴：1つの見積につき直近20回分。保存ボタン・10分ごと（変更があれば）・画面を離れたときに残す */
+const HMAX=20,HINT=10*60*1000;const lastSnap={};
+/* idb（get・set）は上で定義済みのものを使う */
+const snapJson=q=>{const o=strip(q);delete o.updated;return JSON.stringify(o)};
+async function histLocal(id){try{return (await idb.get('h_'+id))||[]}catch(e){return []}}
+async function snapshot(q,force){if(!q)return;const js=snapJson(q),id=q.id,last=lastSnap[id]||(await histLocal(id))[0];
+ if(last&&last.json===js)return;if(!force&&last&&Date.now()-new Date(last.at).getTime()<HINT)return;
+ const e={at:new Date().toISOString(),by:me?me.name:'',json:js};lastSnap[id]=e;
+ try{const l=await histLocal(id);l.unshift(e);await idb.set('h_'+id,l.slice(0,HMAX))}catch(x){}
+ if(CLOUD&&fdb&&me&&canEdit(q))try{await fdb.collection('qhist').add({qid:id,at:e.at,by:e.by,byEmail:me.email,json:js});
+  const ss=await fdb.collection('qhist').where('qid','==',id).get();const ds=ss.docs.sort((a,b)=>String(b.data().at).localeCompare(String(a.data().at)));for(const d of ds.slice(HMAX))d.ref.delete().catch(()=>{})}catch(x){}}
+async function histList(q){const loc=await histLocal(q.id);let cl=[];
+ if(CLOUD&&fdb)try{const ss=await fdb.collection('qhist').where('qid','==',q.id).get();cl=ss.docs.map(d=>({...d.data(),cloud:1}))}catch(x){}
+ const m=new Map();[...cl,...loc].forEach(e=>{if(!m.has(e.at))m.set(e.at,e)});return [...m.values()].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,HMAX)}
+const hm=s=>{const d=new Date(s);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+let histRows=[];
+async function openHist(){const q=Q();$('#hist').hidden=false;$('#hbody').innerHTML='<p class="hint">読み込んでいます…</p>';try{history.pushState({hist:1},'')}catch(e){}
+ await snapshot(q,true);histRows=await histList(q);const cur=snapJson(q),ro=CLOUD&&!canEdit(q);
+ $('#hbody').innerHTML=histRows.length?`<div class="hlist">${histRows.map((e,k)=>`<div class="hrow ${e.json===cur?'now':''}"><b>${hm(e.at)}</b><span>${esc(e.by||'')}</span>${e.json===cur?'<em>現在</em>':ro?'':`<button data-h="${k}">この時点に戻す</button>`}</div>`).join('')}</div><p class="hint">保存するたびに、直近${HMAX}回分が残ります。戻す前の内容も履歴に残ります。</p>`:'<p class="hint">まだ履歴がありません。</p>'}
+function closeHist(){if(history.state&&history.state.hist)history.back();else $('#hist').hidden=true}
+$('#hClose').addEventListener('click',closeHist);$('#hist').addEventListener('click',async e=>{if(e.target.id==='hist'){closeHist();return}
+ const b=e.target.closest('[data-h]');if(!b)return;const h=histRows[+b.dataset.h],q=Q();if(!h)return;
+ if(!confirm(`${hm(h.at)} の内容に戻しますか？\nいまの内容も履歴に残るので、あとで戻せます。`))return;
+ await snapshot(q,true);const d=JSON.parse(h.json);const keep={};['id',...META].forEach(k=>{if(q[k]!==undefined)keep[k]=q[k]});
+ Object.keys(q).forEach(k=>delete q[k]);Object.assign(q,d,keep);commit(true);renderAll();closeHist();toast(`${hm(h.at)} の内容に戻しました`)});
+$('#bHist').addEventListener('click',openHist);
+async function saveNow(){const q=Q();if(!canEdit(q)){toast(q.closed?'ロック中の見積は編集できません':'閲覧のみの権限です');return}
+ {const o=CLOUD?lockOf(q.id):null;if(o){if(confirm(`${o.name}が編集中のため、あなたの変更は保存されません。\n別の見積として保存しますか？`))await saveAsCopy();return}}
+ q.updated=Date.now();if(CLOUD){editGuard(q);cloudPersist();try{await flushSaves()}catch(e){}}else{persist();await snapshot(q,true)}toast('保存しました')}
+$('#bSave').addEventListener('click',saveNow);
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();saveNow()}});
+setInterval(()=>{const q=Q();if(q&&!CLOUD)snapshot(q,false)},60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CLOUD){if(pendingIds.size)flushSaves()}else{const q=Q();if(q)snapshot(q,true)}}});
+window.addEventListener('pagehide',()=>{if(CLOUD){if(pendingIds.size)flushSaves();if(LOCK.mine)lockRelease()}});
+window.addEventListener('beforeunload',e=>{if(CLOUD&&pendingIds.size){e.preventDefault();e.returnValue=''}});
+/* タブ：1 見積情報（粗利・合計・為替レート・見積情報・自社情報）／2 明細 */
+function showTab(t,keep){t=['budget','list','info','items'].includes(t)?t:'info';document.body.dataset.tab=t;
+ $('#pBudget').hidden=t!=='budget';if(t==='budget')renderBudget();$('#pList').hidden=t!=='list';$('#pInfo').hidden=t!=='info';$('#pItems').hidden=t!=='items';if(t==='list'){renderList();renderMem()}
+ document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+ $('#miniBar').hidden=t!=='items';LS.set('mq.tab',t);if(!keep)window.scrollTo(0,0)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.tab)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const T=['budget','list','info','items'],i=T.indexOf(document.body.dataset.tab),t=T[(i+(e.key==='ArrowRight'?1:3))%4];showTab(t);$({budget:'#tabBudget',list:'#tabList',info:'#tabInfo',items:'#tabItems'}[t]).focus()});
+showTab(LS.get('mq.tab','info'),true);
 $('#bLogin').addEventListener('click',async()=>{loginMsg('');const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({hd:DOMAIN,prompt:'select_account'});
  try{await firebase.auth().signInWithPopup(p)}catch(e){const c=e.code||'';if(/popup-blocked|operation-not-supported/.test(c)){try{await firebase.auth().signInWithRedirect(p)}catch(e2){loginMsg('ログインできませんでした（'+(e2.code||e2.message)+'）')}}else if(!/popup-closed|cancelled-popup/.test(c))loginMsg('ログインできませんでした（'+(c||e.message)+'）')}});
 $('#bOut').addEventListener('click',async()=>{await firebase.auth().signOut();location.reload()});
-$('#memSave').addEventListener('click',async()=>{const parse=t=>[...new Set(t.split(/[\s,、]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x)))];
- const owners=parse($('#memOwn').value);if(!owners.includes(OWNER0))owners.unshift(OWNER0);
- try{await fdb.collection('config').doc('roles').set({owners,invited:parse($('#memInv').value),updatedBy:me.email});toast('メンバーを保存しました')}catch(e){toast('保存できませんでした（'+(e.code||e.message)+'）')}});
+$('#memRows').addEventListener('change',e=>{const k=e.target.dataset.me;if(k&&memDraft)memDraft[k]=e.target.value});
+$('#memRows').addEventListener('click',e=>{const k=e.target.dataset.mx;if(k&&memDraft){delete memDraft[k];renderMem()}});
+$('#memAdd').addEventListener('click',()=>{const v=String($('#memEmail').value||'').trim().toLowerCase();if(!/^[^@\s]+@alonzo\.jp$/.test(v)){toast('@alonzo.jp のメールアドレスを入れてください');return}memDraft[v]=$('#memRole').value;$('#memEmail').value='';renderMem()});
+$('#memSave').addEventListener('click',async()=>{if(!isOwner())return;const g=k=>Object.entries(memDraft).filter(([e,v])=>v===k&&!OWNERS_FIXED.includes(e)).map(([e])=>e);
+ try{await fdb.collection('config').doc('roles').set({owners:g('owners'),editors:g('editors'),viewers:g('viewers'),updatedBy:me.email});memDraft=null;toast('メンバーを保存しました')}catch(e){toast('保存できませんでした（'+(e.code||e.message)+'）')}});
 $('#memLog').addEventListener('click',loadLogins);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(b){listFilter=b.dataset.lf;renderList()}});
 $('#bMig').addEventListener('click',migrateLocal);
@@ -1057,13 +1329,17 @@ $('#gdq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
 $('#gdlist').addEventListener('click',e=>{const b=e.target.closest('[data-gid]');if(b)gdChoose(b.dataset.gid,b.dataset.gname)});
 $('#gdMake').addEventListener('click',async()=>{const n=$('#gdnew').value.trim();if(!n){toast('フォルダ名を入力してください');return}
  try{const r=payloadOf(await mcpNS.callTool('Google Drive','create_file',{title:n,contentMimeType:'application/vnd.google-apps.folder'}));const id=r&&(r.id||(r.file&&r.file.id));if(!id)throw new Error('IDを取得できません');gdChoose(id,n)}catch(e){toast('フォルダを作れませんでした（'+(e.code||e.message||e)+'）')}});
-$('#pvClose').addEventListener('click',()=>{$('#pv').hidden=true});
+function closePreview(){if(history.state&&history.state.pv)history.back();else setView('edit')}
+window.addEventListener('popstate',()=>{if(!$('#pv').hidden)setView('edit');if(!$('#hist').hidden)$('#hist').hidden=true});
+$('#vPrev').addEventListener('click',()=>{if(document.body.dataset.view!=='pv')preview()});$('#vEdit').addEventListener('click',()=>{if(document.body.dataset.view==='pv')closePreview()});
+{const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('.top').offsetHeight+'px');hh();try{new ResizeObserver(hh).observe(document.querySelector('.top'))}catch(e){window.addEventListener('resize',hh)}}
+$('#pvClose').addEventListener('click',closePreview);
 $('#pvZoom').addEventListener('change',()=>{LS.set('mq.pvZoom',$('#pvZoom').value);drawPreview()});
 $('#pvKind').addEventListener('change',()=>{LS.set('mq.pvKind',$('#pvKind').value);preview($('#pvKind').value)});
 window.addEventListener('resize',()=>{if(!$('#pv').hidden&&$('#pvZoom').value==='fit')drawPreview()});
 $('#pvPrint').addEventListener('click',()=>{const doc=document;doc.body.classList.add('pvprint');const t0=doc.title;doc.title=(typeof baseName==='function'?baseName(Q()):t0);
  const done=()=>{doc.body.classList.remove('pvprint');doc.title=t0;window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>{window.print();setTimeout(done,1500)},50)});
-$('#pvPdf').addEventListener('click',()=>{$('#pv').hidden=true;askExport()});
+$('#pvPdf').addEventListener('click',()=>{closePreview();askExport()});
 $('#bExp').addEventListener('click',()=>saveFile(`見積バックアップ_${today()}.json`,new Blob([JSON.stringify({app:'multi-currency-quote',v:1,quotes,settings},null,1)],{type:'application/json'})));
 $('#bImpB').addEventListener('click',()=>$('#bImp').click());
 $('#bImp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const L=Array.isArray(j)?j:j.quotes;if(!Array.isArray(L))throw 0;let n=0;
@@ -1080,11 +1356,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v32';
+const APP_VER='mq-v46';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
- const overlayOpen=()=>['#modal','#xdlg','#pv','#gd','#conf'].some(q=>{const e=$(q);return e&&!e.hidden});
+ const overlayOpen=()=>['#xdlg','#pv','#gd','#conf','#hist'].some(q=>{const e=$(q);return e&&!e.hidden});
  const busy=()=>$('#bX').disabled||$('#bV').disabled;
  const canSwap=()=>allSaved()&&!overlayOpen()&&!busy()&&(document.hidden||Date.now()-lastAct>=IDLE)&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!document.hidden);
  const trySwap=()=>{if(newVer&&canSwap())location.reload()};
