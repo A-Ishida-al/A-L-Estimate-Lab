@@ -173,7 +173,7 @@ body[data-tab=budget] #roBar,body[data-tab=list] #roBar,.tpanel[hidden],body[dat
 .catamt{font-size:14px;color:var(--mut)}
 .dtl{font-size:13px;font-weight:600;color:var(--emd);white-space:nowrap}.dtl input{width:18px;height:18px;min-height:18px}
 .cat:has(.dtl input:not(:checked)) .cath{background:light-dark(#f4f4f4,#10241c)}
-.dall{display:inline-flex;gap:6px;align-items:center;margin-left:auto;font-size:13px}.dall button{min-height:34px;font-size:13px;padding:0 10px}
+.dall{display:inline-flex;gap:6px;align-items:center;margin-left:auto;font-size:13px}.dall{gap:16px}.dall .ck{font-size:13px}.dall .ck input{width:18px;min-height:18px;height:18px}.cat .row input[readonly]{opacity:.7;cursor:default}
 .catbtn{display:flex;gap:6px;margin-left:auto}
 .ib{width:44px;padding:0;font-size:18px}
 .chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
@@ -363,7 +363,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 
 <div class="tpanel" id="pItems" role="tabpanel" aria-labelledby="tabItems">
 <section class="band">
- <div class="bh"><h2>明細</h2><span id="curNote"></span><span class="dall">カテゴリ別の詳細ページ：<button type="button" data-act="dtlall" id="bDtl">作成</button></span></div>
+ <div class="bh"><h2>明細</h2><span id="curNote"></span><span class="dall"><label class="ck"><input type="checkbox" id="ckSplit"> 項目をページ分けする</label><label class="ck"><input type="checkbox" id="ckCatOnly"> カテゴリのみ表示する</label></span></div>
  <div id="cats"></div>
  <button class="add big" id="bAddCat">＋ カテゴリを追加</button>
  <button class="add big" id="bPaste" hidden style="margin-top:8px"></button>
@@ -466,7 +466,7 @@ function sampleQuote(){return{id:uid(),dv:1,title:'（サンプル）イベン�
  {id:uid(),name:'ラウンジ費',rows:[R('進行台本費','打合せ含む',1,1,150000,'JPY',0,'JPY'),R('人件費','進行AD',1,2,30000,'JPY',25000,'JPY'),R('','音響オペレーター（現地）',1,1,50000,'JPY',280,'EUR'),R('機材費','持ち込み機材費',1,1,100000,'JPY',0,'JPY')]},
  {id:uid(),name:'美術費',rows:[R('','',1,1,'','JPY','','JPY')]},
  {id:uid(),name:'キャスティング費',rows:[R('','',1,1,'','JPY','','JPY')]}]}}
-function blankQuote(){return{id:uid(),dv:1,product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
+function blankQuote(){return{id:uid(),dv:1,split:false,catOnly:false,product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
  cats:['運営制作費','ラウンジ費','美術費','キャスティング費'].map(n=>({id:uid(),name:n,rows:[R('','',1,1,'','JPY','','JPY')]}))}}
 if(!Array.isArray(quotes)||!quotes.length)quotes=[sampleQuote()];
 if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;
@@ -475,7 +475,14 @@ let localQuotes=null;if(CLOUD){localQuotes=LS.get('mq.quotes',[])||[];quotes=[bl
 const fullTitle=q=>{const p=String(q.product||'').trim(),t=String(q.title||'').trim();return p?`【${p}】${t}`:t};
 /* 以前の見積（案件名に【製品名】が入っている）は、開いたときに製品名と案件名に分ける */
 /* 詳細ページは「作成」を押したカテゴリだけ。以前の見積（未指定＝作る扱いだった）はそのままの見た目を保つ */
-function fixDetail(q){if(!q||q.dv)return;(q.cats||[]).forEach(c=>{if(c.detail===undefined)c.detail=true});q.dv=1}
+function fixDetail(q){if(!q)return;if(!q.dv){(q.cats||[]).forEach(c=>{if(c.detail===undefined)c.detail=true});q.dv=1}
+ /* 「項目をページ分けする」が無かった頃の見積は、詳細ページを作っていれば入っている扱い */
+ if(q.split===undefined)q.split=(q.cats||[]).some(c=>c.detail===true);if(q.catOnly===undefined)q.catOnly=false}
+/* 詳細ページを作るか：「項目をページ分けする」が入っていて、そのカテゴリの「詳細ページ」も入っているとき */
+const dtlOn=(q,c)=>!!(q.split&&!q.catOnly&&c.detail===true);
+/* 「カテゴリのみ表示する」：各カテゴリ1行目のPRODUCTをカテゴリ名にそろえる */
+function syncCatOnly(q){if(!q||!q.catOnly)return;q.cats.forEach((c,ci)=>{if(!c.rows.length)c.rows.push(R('','',1,1,'',q.sub,'',q.sub));c.rows[0].item=c.name;
+ const el=document.querySelector(`.cat[data-ci="${ci}"] .row[data-ri="0"] [data-rf="item"]`);if(el&&el.value!==c.name)el.value=c.name})}
 function splitProd(q){if(q.product!==undefined)return;const m=String(q.title||'').match(/^\s*【([^】]+)】\s*(.*)$/);q.product=m?m[1].trim():'';if(m)q.title=m[2]}
 /* 金額の欄：打ち込んだ時点で3桁ごとにカンマ。保存する値はカンマなしの数字 */
 const craw=v=>{const t=String(v??'').normalize('NFKC').replace(/[^\d.\-]/g,'');return t};
@@ -518,9 +525,9 @@ function targetVal(r,q){if(!(+r.cost))return null;const c=conv(r.cost,r.cc,r.pc)
 
 /* ---------- 描画 ---------- */
 const curOpts=v=>CUR.map(c=>`<option${c===v?' selected':''}>${c}</option>`).join('');
-function rowH(r,ci,ri){const n=(f,v)=>f==='price'||f==='cost'?`<input class="amt" data-rf="${f}" type="text" inputmode="decimal" autocomplete="off" value="${esc(cfmt(v))}">`:`<input data-rf="${f}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
+function rowH(r,ci,ri){const lockItem=ri===0&&Q().catOnly;const n=(f,v)=>f==='price'||f==='cost'?`<input class="amt" data-rf="${f}" type="text" inputmode="decimal" autocomplete="off" value="${esc(cfmt(v))}">`:`<input data-rf="${f}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
  return `<div class="row" data-ri="${ri}">
-<label class="c-item"><span class="ml">PRODUCT<span class="jp">（項目）</span></span><input data-rf="item" value="${esc(r.item)}" aria-label="項目"></label>
+<label class="c-item"><span class="ml">PRODUCT<span class="jp">（項目）</span></span><input data-rf="item" value="${esc(r.item)}" aria-label="項目"${lockItem?' readonly title="カテゴリ名が入ります"':''}></label>
 <label class="c-desc"><span class="ml">DESCRIPTION<span class="jp">（内容）</span></span><textarea class="ta" data-rf="desc" rows="1" aria-label="内容">${esc(r.desc)}</textarea></label>
 <label class="c-days"><span class="ml">DATE<span class="jp">（日数）</span></span>${n('days',r.days)}</label>
 <label class="c-qty"><span class="ml">Q'TY<span class="jp">（数量）</span></span>${n('qty',r.qty)}</label>
@@ -529,14 +536,14 @@ function rowH(r,ci,ri){const n=(f,v)=>f==='price'||f==='cost'?`<input class="amt
 <div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small></div>
 <div class="c-m"><span class="ml">利益率</span><span class="chip" data-o="m${ci}_${ri}"></span></div>
 <button class="ib c-del" data-act="delrow" title="行を削除" aria-label="行を削除">×</button></div>`}
-function updDtlBtn(){const q=Q(),bd=$('#bDtl');if(!bd||!q)return;const all=q.cats.length&&q.cats.every(c=>c.detail===true);bd.textContent=all?'作成しない':'作成';bd.classList.toggle('pri',!all)}
+function updDtlBtn(){const q=Q();if(!q)return;const a=$('#ckSplit'),b=$('#ckCatOnly');if(a)a.checked=!!q.split;if(b)b.checked=!!q.catOnly;document.body.classList.toggle('catonly',!!q.catOnly)}
 function renderCats(){const q=Q();updDtlBtn();$('#cats').innerHTML=q.cats.map((c,ci)=>`<section class="cat" data-ci="${ci}">
-<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><button type="button" class="accbtn" aria-label="科目の候補をすべて表示" aria-haspopup="listbox">科目 ▾</button></div><label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail===true?' checked':''}> 詳細ページ</label><span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
+<div class="cath"><div class="cname"><input class="catname" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名（自由入力）" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><button type="button" class="accbtn" aria-label="科目の候補をすべて表示" aria-haspopup="listbox">科目 ▾</button></div>${q.split&&!q.catOnly?`<label class="ck dtl" title="2ページ目以降にこのカテゴリの詳細見積を作る"><input type="checkbox" data-cf="detail"${c.detail===true?' checked':''}> 詳細ページ</label>`:''}<span class="chip" data-o="cm${ci}"></span><span class="catamt num" data-o="ca${ci}"></span>
 <div class="catbtn"><button class="ib cp" data-act="copycat" title="このカテゴリをコピー（自分の見積に貼り付けできます）" aria-label="カテゴリをコピー">⧉</button><button class="ib" data-act="up" title="上へ移動" aria-label="上へ移動"${ci?'':' disabled'}>↑</button><button class="ib" data-act="delcat" title="カテゴリを削除" aria-label="カテゴリを削除">×</button></div>
 <input class="catnote" data-cf="note" value="${esc(c.note)}" placeholder="補足（任意）例：但し破損等の保証は別途費用が必須／人件費込み" aria-label="カテゴリの補足"></div>
 <div class="rows"><div class="rh"><span>PRODUCT<small>（項目）</small></span><span>DESCRIPTION<small>（内容）</small></span><span>DATE<small>（日数）</small></span><span>Q'TY<small>（数量）</small></span><span>PRICE<small>（単価）</small></span><span>原価</span><span>AMOUNT<small>（金額）</small></span><span>利益率</span><span></span></div>
 ${c.rows.map((r,ri)=>rowH(r,ci,ri)).join('')}</div>
-<button class="add" data-act="addrow">＋ 行を追加</button></section>`).join('')||'<p class="hint">カテゴリがありません。下のボタンで追加してください。</p>'}
+${q.catOnly?'':'<button class="add" data-act="addrow">＋ 行を追加</button>'}</section>`).join('')||'<p class="hint">カテゴリがありません。下のボタンで追加してください。</p>'}
 /* ツール作成時から入っている科目（削除できない） */
 const BUILTIN_ACC=new Set([...STD,'運営制作費','ラウンジ費','美術費','キャスティング費']);
 const canDelAcc=a=>!BUILTIN_ACC.has(a);
@@ -611,7 +618,7 @@ function mergeQuotes(){const st=LS.get('mq.quotes',null);if(!Array.isArray(st))r
 function persist(){if(CLOUD){cloudPersist();return}if(conflict){$('#saved').textContent='未保存（他のタブとの競合を解決してください）';return}
  mergeQuotes();const ok=LS.set('mq.quotes',quotes)&&LS.set('mq.cur',curId);knownIds=new Set(quotes.map(x=>x.id));
  $('#saved').textContent=ok?`保存済み ${tm(Date.now())}`:'この環境では保存できません'}
-function commit(struct){if(!canEdit(Q())){toast(Q().closed?'ロック中の見積は編集できません':'閲覧のみの権限です');renderAll();return}Q().updated=Date.now();if(CLOUD)editGuard(Q());persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
+function commit(struct){if(!canEdit(Q())){toast(Q().closed?'ロック中の見積は編集できません':'閲覧のみの権限です');renderAll();return}Q().updated=Date.now();syncCatOnly(Q());if(CLOUD)editGuard(Q());persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
 function showConflict(cloud){conflict=true;if(cloud)$('#confT').textContent='この見積が、別の人（または別のタブ）で先に変更されました。';$('#conf').hidden=false;$('#saved').textContent='未保存（他のタブとの競合を解決してください）'}
 window.addEventListener('storage',e=>{if(CLOUD||e.key!=='mq.quotes')return;const st=LS.get('mq.quotes',[]);if(!Array.isArray(st))return;
  const s=st.find(x=>x.id===curId),me=Q();const stale=s&&me&&(+s.updated||0)>(+me.updated||0)&&JSON.stringify(s)!==JSON.stringify(me);
@@ -850,7 +857,7 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  const tot=wb.addWorksheet(sn(t.tot));
  const subRows=[];
  /* 詳細ページ（2P目以降）を作らないカテゴリは社外用ではシートを作らない。社内用は原価確認のため常に作る */
- const sheets=q.cats.map(c=>(internal||c.detail===true)?wb.addWorksheet(sn(c.name)):null);
+ const sheets=q.cats.map(c=>(internal||dtlOn(q,c))?wb.addWorksheet(sn(c.name)):null);
  let pgc=2;const pno=sheets.map(w=>w?pgc++:null);
  q.cats.forEach((c,i)=>{const ws=sheets[i],kc=k.cats[i];if(!ws)return;head(ws,c.name,c.note);if(internal)ihead(ws,[t.cost,t.costT,t.pr,t.tg,t.m]);
   let r=21;const first=21;
@@ -874,10 +881,10 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  head(tot,'A M O U N T');if(internal)ihead(tot,[t.cost,t.pr,t.m]);
  let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sumDesc(c,sh?t.see(pno[i]):'');H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
   if(!sh){/* 詳細ページなし：カテゴリ名の見出し1段＋行ごと */
-   H(tot,r,24);put(tot,'C'+r,c.name,{bold:true},{horizontal:'center',vertical:'middle',wrapText:true});if(String(c.note||'').trim())put(tot,'D'+r,String(c.note).trim(),{},{horizontal:'left',vertical:'middle',wrapText:true});
-   (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{tot.getCell(col+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFECE4F3'}}});r++;
+   if(!q.catOnly){H(tot,r,24);put(tot,'C'+r,c.name,{bold:true},{horizontal:'center',vertical:'middle',wrapText:true});if(String(c.note||'').trim())put(tot,'D'+r,String(c.note).trim(),{},{horizontal:'left',vertical:'middle',wrapText:true});
+   (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{tot.getCell(col+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFECE4F3'}}});r++}
    c.rows.forEach((rw,j)=>{const kr=kc.rows[j];if(!String(rw.item||'').trim()&&!String(rw.desc||'').trim()&&!kr.amt)return;
-    const ds=String(rw.desc||'');H(tot,r,Math.max(30,ds.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
+    const ds=q.catOnly&&j===0?[rw.desc,c.note].map(x=>String(x||'').trim()).filter(Boolean).join('\n'):String(rw.desc||'');H(tot,r,Math.max(30,ds.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
     put(tot,'C'+r,rw.item||'',{},{horizontal:'center',wrapText:true});put(tot,'D'+r,ds,{},{horizontal:'left',vertical:'middle',wrapText:true});
     put(tot,'E'+r,+rw.days||0,{},{horizontal:'center'});put(tot,'F'+r,+rw.qty||0,{},{horizontal:'center'});
     num(tot,'G'+r,kr.p);num(tot,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:kr.amt});
@@ -987,13 +994,14 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
  const nv=v=>{const n=+v||0;return (n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:DEC[S],maximumFractionDigits:DEC[S]})};
  const cats=q.cats.map((c,i)=>{const kc=k.cats[i],rows=[];c.rows.forEach((r,j)=>{if(j>0&&String(r.item||'').trim())rows.push(`<tr class="sp"><td colspan="${NC}"></td></tr>`);const x=kc.rows[j];
    rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.amt)}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
-  return{incl:c.detail===true,label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
+  return{incl:dtlOn(q,c),label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
  const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];
    if(pn[i]){rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,t.see(pn[i])))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);return}
    /* 詳細ページを作らないカテゴリ：カテゴリ名を見出し1段、その下に行ごと（PRODUCT＝項目・DESCRIPTION＝内容） */
-   rows.push(`<tr style="height:34px;background:#ece4f3" class="ch"><td class="c" style="font-weight:700">${esc(c.name)}</td><td class="d">${esc(String(c.note||'').trim())}</td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
+   if(!q.catOnly)rows.push(`<tr style="height:34px;background:#ece4f3" class="ch"><td class="c" style="font-weight:700">${esc(c.name)}</td><td class="d">${esc(String(c.note||'').trim())}</td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
    c.rows.forEach((r,j)=>{const kr=kc.rows[j];if(!String(r.item||'').trim()&&!String(r.desc||'').trim()&&!kr.amt)return;
-    rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(r.desc||'')}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.amt)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
+    const dd=q.catOnly&&j===0?[r.desc,c.note].map(x=>String(x||'').trim()).filter(Boolean).join('\n'):(r.desc||'');
+    rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(dd)}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.amt)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
    });
   rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
@@ -1244,7 +1252,7 @@ const openModal=()=>showTab('list');const closeModal=()=>{};
 $('#libQ').addEventListener('input',renderList);
 
 /* ---------- イベント ---------- */
-const EDIT_ACTS=['addrow','delrow','delcat','up','target','dtlall'];
+const EDIT_ACTS=['addrow','delrow','delcat','up','target'];
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,q=Q();
  if(EDIT_ACTS.includes(act)&&!canEdit(q)){toast(q.closed?'ロック中の見積は編集できません':'閲覧のみの権限です');return}
  if(act==='gocur'){showTab('info');return}
@@ -1260,7 +1268,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(act==='up'&&ci>0){[q.cats[ci-1],q.cats[ci]]=[q.cats[ci],q.cats[ci-1]];commit(true)}
  else if(act==='target'){const r=q.cats[ci].rows[ri],t=targetVal(r,q);if(t!=null){r.price=t;commit(true)}}
  else if(act==='undo'&&undoSnap){const i=quotes.findIndex(x=>x.id===undoSnap.id);if(i>=0){const keep={};META.forEach(k=>{if(quotes[i][k]!==undefined)keep[k]=quotes[i][k]});quotes[i]=Object.assign(JSON.parse(undoSnap.json),keep);quotes[i].updated=Date.now();curId=undoSnap.id;undoSnap=null;persist();renderAll();$('#toast').classList.remove('on')}}
- else if(act==='dtlall'){const on=!(q.cats.length&&q.cats.every(c=>c.detail===true));q.cats.forEach(c=>c.detail=on);commit(true);toast(on?'すべてのカテゴリで詳細ページを作ります':'詳細ページを作らず、1ページ目だけにします')}
  else if(act==='accdel'){if(!canDelAcc(settings.accounts[+b.dataset.i]))return;settings.accounts.splice(+b.dataset.i,1);LS.set('mq.settings',settings);refreshAcc()}
 
  else if(li){const id=li.dataset.id;
@@ -1298,6 +1305,9 @@ $('#cats').addEventListener('keydown',e=>{if(!e.target.classList.contains('catna
 $('#cats').addEventListener('focusout',e=>{if(e.target.classList.contains('catname'))setTimeout(()=>{const ae=document.activeElement;if(accInp&&ae!==accInp&&!(ae&&ae.closest&&ae.closest('#accPop')))closeAcc()},150)});
 document.addEventListener('pointerdown',e=>{if(accPop&&!accPop.hidden&&!e.target.closest('#accPop,.cname'))closeAcc()});
 window.addEventListener('scroll',placeAcc,true);window.addEventListener('resize',placeAcc);
+/* 「項目をページ分けする」と「カテゴリのみ表示する」はどちらか一方 */
+$('#ckSplit').addEventListener('change',e=>{const q=Q();if(!canEdit(q)){commit(true);return}q.split=e.target.checked;if(q.split){q.catOnly=false;q.cats.forEach(c=>c.detail=true)}commit(true);toast(q.split?'カテゴリごとに詳細ページを作ります（カテゴリの「詳細ページ」で個別に外せます）':'詳細ページを作らず、1ページにまとめます')});
+$('#ckCatOnly').addEventListener('change',e=>{const q=Q();if(!canEdit(q)){commit(true);return}q.catOnly=e.target.checked;if(q.catOnly)q.split=false;commit(true);toast(q.catOnly?'カテゴリ名がPRODUCTに入ります':'行を追加できるようにしました')});
 $('#bAddCat').addEventListener('click',()=>{const q=Q();q.cats.push({id:uid(),name:'新しいカテゴリ',rows:[R('','',1,1,'',q.sub,'',q.sub)]});commit(true);const ns=document.querySelectorAll('.catname');ns[ns.length-1]?.select();ns[ns.length-1]?.scrollIntoView({block:'center'})});
 $('#bNew').addEventListener('click',async()=>{if(CLOUD&&!isEditor()){toast('閲覧のみの権限です');return}await leaveCur();const n=blankQuote();if(CLOUD&&me){n.createdBy=me.email;n.createdByName=me.name}quotes.push(n);curId=n.id;persist();renderAll();showTab('info');toast('新しい見積を作りました')});
 
@@ -1398,7 +1408,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v60';
+const APP_VER='mq-v61';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
