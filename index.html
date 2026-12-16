@@ -213,7 +213,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 #gd{position:fixed;inset:0;z-index:60;background:rgba(4,20,13,.55);display:grid;place-items:center;padding:16px}
 .gdl{list-style:none;margin:12px 0 0;padding:0;max-height:50vh;overflow:auto}.gdl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .gdl li span{display:block;font-size:12px;color:var(--mut)}.gdl li button{min-height:38px;flex:none}
-.xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
+.xk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:14px}.xk[hidden]{display:none}.xk .lb{font-weight:700;width:100%}.kopt{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.kopt:has(input:checked){border-color:var(--em);background:light-dark(#dff5ea,#0e3a29);font-weight:700}.kopt input{width:18px;min-height:18px;height:18px;accent-color:var(--em)}
 .kopt.fm-xlsx{--fc:#107c41}.kopt.fm-pdf{--fc:light-dark(#c4262e,#e5484d)}.kopt.fm-both{--fc:light-dark(#6b4fa8,#9d83e0)}
 .kopt[class*=fm-]{border-color:color-mix(in srgb,var(--fc) 45%,transparent)}.kopt[class*=fm-] input{accent-color:var(--fc)}
 .kopt[class*=fm-]:has(input:checked){border-color:var(--fc);background:color-mix(in srgb,var(--fc) 18%,transparent)}
@@ -950,18 +950,23 @@ const safe=s=>String(s||'').replace(/[\\\/?%*:|"<>]/g,'_').slice(0,60);
 /* 書き出し：形式（xlsx/pdf/both）×対象（both=社外用＋社内用／ext=社外用のみ／int=社内用のみ）。前回の選択を記憶 */
 let xKinds=LS.get('mq.xKinds','both');if(!['both','ext','int'].includes(xKinds))xKinds='both';
 let xFmts=LS.get('mq.xFmts','xlsx');if(!['xlsx','pdf','both'].includes(xFmts))xFmts='xlsx';
-const kindList=()=>xKinds==='ext'?[false]:xKinds==='int'?[true]:[false,true];
+/* 社外用＋社内用のとき：別ファイル（sep）か1ファイルにまとめる（one）か */
+let xPack=LS.get('mq.xPack','sep');if(!['sep','one'].includes(xPack))xPack='sep';
+const kindList=()=>xKinds==='ext'?[false]:xKinds==='int'?[true]:xPack==='one'?['set']:[false,true];
 const fmtList=()=>xFmts==='pdf'?['pdf']:xFmts==='both'?['xlsx','pdf']:['xlsx'];
 const KLABEL={both:'社外用＋社内用',ext:'社外用のみ',int:'社内用のみ'},FLABEL={xlsx:'Excel',pdf:'PDF',both:'Excel＋PDF'};
-const filePart=(q,f,internal,man)=>({base:baseName(q),tail:internal?' 社内用'+(man?'_手動レート':''):'',ext:'.'+f});
+const filePart=(q,f,internal,man)=>({base:baseName(q),tail:internal==='set'?' 社外用＋社内用'+(man?'_手動レート':''):internal?' 社内用'+(man?'_手動レート':''):'',ext:'.'+f});
 async function xlsxBlob(internal,man){await loadXL();const wb=new ExcelJS.Workbook();wb.creator=settings.issuer.company||'';wb.calcProperties.fullCalcOnLoad=true;
  /* 社外用は手動レートのシートだけ（先方に2種類の見積を渡さない）。社内用は正規＋手動を併記 */
- if(man&&!internal)buildInto(wb,false,man.R,'',man);else{buildInto(wb,internal,rStd,'',null);if(man)buildInto(wb,internal,man.R,'（手動レート）',man)}
+ if(internal==='set'){/* 1ファイルにまとめる：社外用のシートの後に社内用のシート */
+  if(man){buildInto(wb,false,man.R,'',man);buildInto(wb,true,rStd,'（社内用）',null);buildInto(wb,true,man.R,'（社内用・手動）',man)}
+  else{buildInto(wb,false,rStd,'',null);buildInto(wb,true,rStd,'（社内用）',null)}}
+ else if(man&&!internal)buildInto(wb,false,man.R,'',man);else{buildInto(wb,internal,rStd,'',null);if(man)buildInto(wb,internal,man.R,'（手動レート）',man)}
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=true;btn.disabled=true;btn.textContent='作成中…';
  try{const q=Q(),jobs=[];for(const f of fmtList())for(const k of kindList())jobs.push({f,k,part:filePart(q,f,k,man)});
   const ver=await pickVersion(jobs.map(j=>j.part));
-  for(const j of jobs){btn.textContent=`作成中…（${j.f==='pdf'?'PDF':'Excel'}・${j.k?'社内用':'社外用'}）`;
+  for(const j of jobs){btn.textContent=`作成中…（${j.f==='pdf'?'PDF':'Excel'}・${j.k==='set'?'社外用＋社内用':j.k?'社内用':'社外用'}）`;
    let blob;if(j.f==='pdf'){await loadPDFLibs();blob=await buildPDF(man?man.R:rStd,j.k,man)}else blob=await xlsxBlob(j.k,man);
    const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false){done=false;break}}
   if(done&&xNo&&!(CLOUD&&!canEdit(q))){q.estNo=xNo;delete q.importBase;commit(false)}}
@@ -1027,16 +1032,18 @@ function paginate(host,sh,ctx,rows){const pages=[];let cur=[],first=true;const L
  return pages}
 function pdfHost(){const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:794px;z-index:-1';
  const st=document.createElement('style');st.textContent=PCSS;host.appendChild(st);const box=document.createElement('div');host.appendChild(box);document.body.appendChild(host);return{host,box}}
-async function buildPages(R,internal,man){const ctx=pdfSheets(R,internal);if(man)ctx.manNote='手動レート：'+man.used.map(c=>rateTxt(c,man.R(c))).join(' ');const{host,box}=pdfHost();
+async function buildPages(R,internal,man,off=0){const ctx=pdfSheets(R,internal);if(man)ctx.manNote='手動レート：'+man.used.map(c=>rateTxt(c,man.R(c))).join(' ');const{host,box}=pdfHost();
  try{box.innerHTML=pageHTML(ctx.total,ctx,ctx.total.rowsFn(ctx.cats.map((c,i)=>i+2)),{first:true,last:true});
   try{await document.fonts.ready;await new Promise(r=>setTimeout(r,300));await document.fonts.ready}catch(e){}
   const catPages=ctx.cats.map(sh=>sh.incl?paginate(box,sh,ctx,sh.rows):[]);
   let totPages=paginate(box,ctx.total,ctx,ctx.total.rowsFn(ctx.cats.map(()=>0)));
-  let p=totPages.length+1;const pn=catPages.map(ps=>{if(!ps.length)return null;const n=p;p+=ps.length;return n});
+  let p=totPages.length+1+off;const pn=catPages.map(ps=>{if(!ps.length)return null;const n=p;p+=ps.length;return n});
   totPages=paginate(box,ctx.total,ctx,ctx.total.rowsFn(pn));
   return{ctx,pages:[...totPages,...catPages.flat()]}}
  finally{host.remove()}}
-async function buildPDF(R,internal,man){const{ctx,pages}=await buildPages(R,internal,man),{host,box}=pdfHost();
+async function buildPDF(R,internal,man){let ctx,pages;
+ if(internal==='set'){const a=await buildPages(R,false,man),b=await buildPages(R,true,man,a.pages.length);ctx=a.ctx;pages=[...a.pages,...b.pages]}else({ctx,pages}=await buildPages(R,internal,man));
+ const{host,box}=pdfHost();
  try{const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
   for(let i=0;i<pages.length;i++){box.innerHTML=pages[i];
    const cv=await html2canvas(box.firstChild,{scale:2.2,backgroundColor:'#ffffff',logging:false,width:794,height:1123,windowWidth:900});
@@ -1131,7 +1138,7 @@ const destName=()=>{const m=driveMode(),d=settings.drive;return m==='mcp'?(d.mcp
 function fileRow(){const q=Q();return `<div class="xfn"><span class="lb">ファイル名</span><span class="fx">${esc(fixedName(q))}</span><input id="fnNote" value="${esc(q.fileNote||'')}" placeholder="自由入力（任意）例：追加分" aria-label="ファイル名の追記"></div>
  <p class="hint xfp" id="fnPrev">${esc(fnPreview())}</p>${fullTitle(q)?'':'<p class="xw">案件名が空欄です。「見積情報」で案件名を入れてください。</p>'}`}
 function fnPreview(){const q=Q(),n=[];for(const f of fmtList())for(const k of kindList()){const p=filePart(q,f,k,false);n.push(p.base+p.tail+p.ext)}return `保存名：${n.join(' ／ ')}（同じ名前があれば _v2…）`}
-function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt fm-${v}"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div>`}
+function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"><span class="lb">形式</span>${['xlsx','pdf','both'].map(v=>`<label class="kopt fm-${v}"><input type="radio" name="xf" value="${v}"${xFmts===v?' checked':''}> ${FLABEL[v]}</label>`).join('')}</div><div class="xk" role="radiogroup" aria-label="対象"><span class="lb">対象</span>${['both','ext','int'].map(v=>`<label class="kopt"><input type="radio" name="xk" value="${v}"${xKinds===v?' checked':''}> ${KLABEL[v]}</label>`).join('')}</div><div class="xk" id="xPackRow" role="radiogroup" aria-label="まとめ方"${xKinds==='both'?'':' hidden'}><span class="lb">まとめ方</span>${[['sep','別ファイル'],['one','1ファイルにまとめる']].map(([v,l])=>`<label class="kopt"><input type="radio" name="xp" value="${v}"${xPack===v?' checked':''}> ${l}</label>`).join('')}</div>`}
 function driveRow(){const m=driveMode(),d=settings.drive;
  if(!m)return `<div class="xdr"><span>Googleドライブ保存：この環境では使えません（端末にダウンロードします）</span></div>`;
  const nm=destName();
@@ -1209,7 +1216,7 @@ function askManual(){$('#xbody').innerHTML=`<p>計算に使うレートを入力
  $('#xbtns').innerHTML='<button class="pri" data-x="manual">このレートで書き出す</button><button data-x="back">戻る</button><button data-x="cancel">キャンセル</button>';
  const f=$('#xbody input');f&&(f.focus(),f.select())}
 $('#xdlg').addEventListener('input',e=>{if(e.target.id==='fnNote'){const q=Q();if(CLOUD&&!canEdit(q)){q.fileNote=e.target.value;$('#fnPrev').textContent=fnPreview();return}q.fileNote=e.target.value;q.updated=Date.now();persist();$('#fnPrev').textContent=fnPreview()}});
-$('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()}});
+$('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target.value;LS.set('mq.xFmts',xFmts);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xp'){xPack=e.target.value;LS.set('mq.xPack',xPack);const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.name==='xk'){xKinds=e.target.value;LS.set('mq.xKinds',xKinds);const pr=$('#xPackRow');if(pr)pr.hidden=xKinds!=='both';const fp=$('#fnPrev');if(fp)fp.textContent=fnPreview();return}if(e.target.id==='drvOn'){settings.drive.on=e.target.checked;LS.set('mq.settings',settings);renderDriveSet();const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()}});
 function takeNo(){const i=$('#xNoIn');if(!i)return true;const v=Math.floor(+i.value);if(!(v>=1)){toast('見積書No.は1以上の数字で入れてください');i.focus();return false}xNo=v;return true}
 $('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;xNo=null;return}if(!b)return;const x=b.dataset.x;
  if(x==='cancel'){$('#xdlg').hidden=true;xNo=null}
@@ -1416,7 +1423,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v62';
+const APP_VER='mq-v63';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
