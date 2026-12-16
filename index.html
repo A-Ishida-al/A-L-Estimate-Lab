@@ -965,7 +965,7 @@ async function exportAll(man){const btn=$('#bX'),old=btn.textContent;let done=tr
    let blob;if(j.f==='pdf'){await loadPDFLibs();blob=await buildPDF(man?man.R:rStd,j.k,man)}else blob=await xlsxBlob(j.k,man);
    const ok=await saveOut(withV(j.part,ver),blob,true);if(ok===false){done=false;break}}
   if(done&&xNo&&!(CLOUD&&!canEdit(q))){q.estNo=xNo;delete q.importBase;commit(false)}}
- catch(e){done=false;toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old;xNo=null}}
+ catch(e){done=false;toast('書き出せませんでした：'+(e.message||e))}finally{btn.disabled=false;btn.textContent=old;xNo=null;oneDir=null}}
 /* ---------- PDF（社外用・見積フォーマットの形） ---------- */
 const loadScript=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('ライブラリを読み込めません'));document.head.appendChild(s)});
 async function loadPDFLibs(){if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
@@ -1135,7 +1135,7 @@ function kindRow(){return `<div class="xk" role="radiogroup" aria-label="形式"
 function driveRow(){const m=driveMode(),d=settings.drive;
  if(!m)return `<div class="xdr"><span>Googleドライブ保存：この環境では使えません（端末にダウンロードします）</span></div>`;
  const nm=destName();
- return `<div class="xdr"><label class="ck"><input type="checkbox" id="drvOn"${d.on?' checked':''}> Googleドライブに保存</label><span class="dst">${d.on?(nm?'保存先：<b>'+esc(nm)+'</b>':'<b class="w">保存先が未設定です</b>'):'オフ（端末にダウンロード）'}</span><button type="button" data-x="drvchg">${nm?'変更':'保存先を選ぶ'}</button></div>`}
+ return `<div class="xdr"><label class="ck"><input type="checkbox" id="drvOn"${d.on?' checked':''}> Googleドライブに保存</label><span class="dst">${d.on?(nm?'保存先：<b>'+esc(nm)+'</b>':'<b class="w">保存先が未設定です</b>'):(fsOK()?'オフ（書き出すときに保存先を選ぶ）':'オフ（端末にダウンロード）')}</span><button type="button" data-x="drvchg">${nm?'変更':'保存先を選ぶ'}</button></div>`}
 function renderDriveSet(){const m=driveMode(),d=settings.drive,el=$('#drvSet');if(!el)return;
  el.innerHTML=!m?'<p class="hint">この環境ではGoogleドライブに直接保存できません。Claude上のページ（Googleドライブのコネクタを接続）か、PCのChromeで開いたアプリ版で使えます。</p>':
  `<label class="ck"><input type="checkbox" id="drvOn2"${d.on?' checked':''}> 書き出したファイルをGoogleドライブに自動保存する</label>
@@ -1158,10 +1158,18 @@ async function driveSave(name,blob){const m=driveMode(),d=settings.drive;
  if(m==='mcp'){if(!d.mcp)throw new Error('保存先が未設定');const input={title:name,base64Content:await b64(blob),contentMimeType:blob.type||'application/octet-stream',disableConversionToGoogleType:true};if(d.mcp.id!=='root')input.parentId=d.mcp.id;
   await mcpNS.callTool('Google Drive','create_file',input);return d.mcp.name}
  if(m==='fs'){if(!fsHandle)throw new Error('保存先が未設定');if(await fsHandle.queryPermission({mode:'readwrite'})!=='granted')throw new Error('フォルダへの書き込みが許可されていません');
-  let fn=name,i=2;const dot=name.lastIndexOf('.');for(;;){try{await fsHandle.getFileHandle(fn);fn=name.slice(0,dot)+`_v${i++}`+name.slice(dot)}catch(e){break}}
-  const fh=await fsHandle.getFileHandle(fn,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return fsHandle.name}
+  await writeDir(fsHandle,name,blob);return fsHandle.name}
  throw new Error('この環境では使えません')}
+/* フォルダに書き込む（同じ名前があれば _v2, _v3…） */
+async function writeDir(h,name,blob){let fn=name,i=2;const dot=name.lastIndexOf('.');for(;;){try{await h.getFileHandle(fn);fn=name.slice(0,dot)+`_v${i++}`+name.slice(dot)}catch(e){break}}
+ const fh=await h.getFileHandle(fn,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return fn}
+/* 書き出しのたびに選ぶ保存先（ドライブ保存がオフのとき） */
+let oneDir=null;
+const askEach=()=>fsOK()&&!(settings.drive.on&&driveMode()&&destName());
+async function pickOneDir(){if(!askEach())return true;try{oneDir=await window.showDirectoryPicker({id:'estilab-dl',mode:'readwrite',startIn:'downloads'});return true}catch(e){oneDir=null;if(e&&e.name==='AbortError'){toast('書き出しをやめました');return false}return true}}
 async function saveOut(name,blob,multi){const d=settings.drive;
+ if(oneDir){try{const fn=await writeDir(oneDir,name,blob);toast(`「${oneDir.name}」に保存しました：${fn}`);logExported(name);if(multi)await new Promise(r=>setTimeout(r,300));return true}
+  catch(e){toast('選んだフォルダに保存できませんでした。ダウンロードに切り替えます');await new Promise(r=>setTimeout(r,1500))}}
  if(d.on&&driveMode()&&destName()){try{const where=await driveSave(name,blob);toast(`Googleドライブ「${where}」に保存しました：${name}`);if(multi)await new Promise(r=>setTimeout(r,400));return true}
   catch(e){toast('ドライブに保存できませんでした（'+(e.code||e.message||e)+'）。ダウンロードに切り替えます');await new Promise(r=>setTimeout(r,1500))}}
  const r=await saveFile(name,blob,multi);if(r!==false)logExported(name);return r}
@@ -1205,11 +1213,11 @@ $('#xdlg').addEventListener('change',e=>{if(e.target.name==='xf'){xFmts=e.target
 function takeNo(){const i=$('#xNoIn');if(!i)return true;const v=Math.floor(+i.value);if(!(v>=1)){toast('見積書No.は1以上の数字で入れてください');i.focus();return false}xNo=v;return true}
 $('#xdlg').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(e.target.id==='xdlg'){$('#xdlg').hidden=true;xNo=null;return}if(!b)return;const x=b.dataset.x;
  if(x==='cancel'){$('#xdlg').hidden=true;xNo=null}
- else if(x==='yes'){if(!takeNo())return;await drivePerm();$('#xdlg').hidden=true;runExport(null)}
+ else if(x==='yes'){if(!takeNo())return;if(!await pickOneDir())return;await drivePerm();$('#xdlg').hidden=true;runExport(null)}
  else if(x==='drvchg'){pickDrive().then(()=>{const r=$('#xbody .xdr');if(r)r.outerHTML=driveRow()})}
  else if(x==='no'){if(!takeNo())return;askManual()}
  else if(x==='back')askExport();
- else if(x==='manual'){await drivePerm();const m={};let bad=false;document.querySelectorAll('[data-xr]').forEach(i=>{const v=+i.value;if(!(v>0))bad=true;m[i.dataset.xr]=v/UNIT(i.dataset.xr)});
+ else if(x==='manual'){if(askEach()){const m0=[...document.querySelectorAll('[data-xr]')].every(i=>+i.value>0);if(!m0){$('#xerr').textContent='0より大きい数字を入力してください';return}if(!await pickOneDir())return}await drivePerm();const m={};let bad=false;document.querySelectorAll('[data-xr]').forEach(i=>{const v=+i.value;if(!(v>0))bad=true;m[i.dataset.xr]=v/UNIT(i.dataset.xr)});
   if(bad){$('#xerr').textContent='0より大きい数字を入力してください';return}
   $('#xdlg').hidden=true;runExport({used:xUsed.slice(),vals:m,R:c=>c==='JPY'?1:(m[c]??rStd(c))})}});
 
@@ -1408,7 +1416,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v61';
+const APP_VER='mq-v62';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
