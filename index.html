@@ -897,12 +897,14 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  let dr=mr;if(k.disc){dr=mr+1;H(tot,dr,33.75);put(tot,'C'+dr,t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''),{},{horizontal:'center'});
   num(tot,'H'+dr,q.discType==='pct'?{formula:`-ROUND(SUM(H21:H${mr})*${(+q.disc||0)/100},${d})`,result:-k.disc}:-k.disc,DEC[S]?'#,##0.00;-#,##0.00':'#,##0;-#,##0');if(internal)num(tot,'L'+dr,{formula:`H${dr}`,result:-k.disc})}
  const sr=foot(tot,dr+1,[['K',t.cost],['L',t.pr],['M',t.m]]),xr=sr+2;
- [[sr,30.75],[sr+1,6.75],[xr,30.75],[xr+1,6.75]].forEach(([a,h])=>H(tot,a,h));band(tot,xr+2,PURPLE,6.75);
- tot.mergeCells(`C${sr}:D${xr}`);put(tot,'C'+sr,'MEMO'+(q.memo?'\n'+q.memo:''),{},{horizontal:'left',vertical:'top',wrapText:true});
+ /* MEMOはTAXの下に全幅で入れる */
+ const mr2=xr+2,ml=(q.memo?String(q.memo).split('\n').length:0)+1;
+ [[sr,30.75],[sr+1,6.75],[xr,30.75],[xr+1,6.75],[mr2,Math.max(30.75,ml*15+8)],[mr2+1,6.75]].forEach(([a,h])=>H(tot,a,h));band(tot,mr2+2,PURPLE,6.75);
+ tot.mergeCells(`C${mr2}:H${mr2}`);put(tot,'C'+mr2,'MEMO'+(q.memo?'\n'+q.memo:''),{},{horizontal:'left',vertical:'top',wrapText:true});
  put(tot,'G'+sr,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});num(tot,'H'+sr,{formula:`SUM(H21:H${dr})`,result:k.sub},nr,{size:14,bold:true});
  put(tot,'G'+xr,q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(tot,'H'+xr,{formula:`ROUND(H${sr}*${(+q.tax||0)/100},${d})`,result:k.tax},nr,{size:14,bold:true});
  tot.getCell('A16').value={formula:`H${sr}+H${xr}`,result:k.total};
- tot.pageSetup.printArea=`A1:J${xr+2}`;
+ tot.pageSetup.printArea=`A1:J${mr2+2}`;
  if(internal){num(tot,'K'+sr,{formula:`SUM(K21:K${dr})`,result:k.cc});num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.pr});
   pctc(tot,'M'+sr,{formula:`IF(H${sr}=0,"",L${sr}/H${sr})`,result:k.m??''},{bold:true});tot.addConditionalFormatting(badRule(`M${sr}`));
   /* 為替レート */
@@ -973,7 +975,7 @@ const PCSS=`.pg{width:794px;height:1123px;background:#fff;color:#000;font-family
 .pg td{padding:7px 4px;vertical-align:middle;font-size:12px}.pg td.c{text-align:center}.pg td.d{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;line-break:strict}.pg td.n{text-align:right;letter-spacing:.06em;white-space:nowrap}
 .pg td.m{text-align:center;letter-spacing:.06em}.pg tr.sp td{padding:0;height:12px}.pg tr.nt td{padding-top:0;font-size:10px;vertical-align:top}
 .pg .ft{margin-top:22px}.pg .ft .gy{height:16px;margin-bottom:10px}.pg .sum{display:flex;justify-content:space-between;padding:0 30px}
-.pg .memo{white-space:pre-wrap;font-size:11.5px;max-width:52%}.pg .tot td{font-size:14px;font-weight:700;padding:6px 0 8px 18px;text-align:right}.pg .tot td.l{letter-spacing:.35em}
+.pg .memo{white-space:pre-wrap;font-size:11.5px;padding:10px 30px 0;margin-top:10px;border-top:1px solid #e3e3e3}.pg .tot td{font-size:14px;font-weight:700;padding:6px 0 8px 18px;text-align:right}.pg .tot td.l{letter-spacing:.35em}
 .pg .ibadge{position:absolute;top:12px;right:24px;color:#d7263d;border:2px solid #d7263d;border-radius:4px;padding:2px 10px;font-size:11px;font-weight:700;background:#fff}.pg td.ic,.pg th.ic{background:#fff6e5}.pg td.neg{color:#d7263d;font-weight:700}.pg table.int td{font-size:11px;padding:6px 3px}.pg table.int th{font-size:10.5px;letter-spacing:.06em}
 .pg .cont{font-size:11px;color:#555;text-align:right;padding:6px 30px}.pg .botbar{height:4px;background:#5a3778;margin:14px -10px 0}`;
 function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,NC=internal?8:6;const pc=(a,b)=>a?((a-b)/a*100).toFixed(1)+'%':'—';
@@ -998,7 +1000,7 @@ function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=setting
   <div class="ttl">${esc(t.proj+fullTitle(q))}</div><div class="amt"><div class="lb">${sh.label}</div>${sh.note?`<div class="nt">${sh.note}</div>`:''}<div class="v">${esc(fmt(sh.amount,S).replace('−','-'))}</div></div><div class="gy"></div>`
   :`<div class="bar"></div><div class="cont">${sh.label}（続き）</div>`;
  const table=internal?`<table class="int"><colgroup><col style="width:15%"><col style="width:23%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:13%"><col style="width:13%"><col style="width:10%"></colgroup><thead><tr><th class="s">PRODUCT</th><th class="s">DESCRIPTION</th><th class="s">DATE</th><th class="s">Q'TY</th><th class="s">PRICE</th><th class="s">AMOUNT</th><th class="s ic">原価</th><th class="s ic">粗利率</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<table><colgroup><col style="width:19%"><col style="width:29%"><col style="width:10%"><col style="width:9%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>P R O D U C T</th><th>D E S C R I P T I O N</th><th class="s">D A T E</th><th class="s">Q' T Y</th><th>P R I C E</th><th>A M O U N T</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
- const foot=last?`<div class="ft"><div class="gy"></div><div class="sum"><div class="memo">MEMO${sh.memo?'\n'+esc(sh.memo):''}</div><table class="tot" style="width:auto"><tbody>${sh.foot.map(([l,v])=>`<tr><td class="l">${esc(l)}</td><td>${v}</td></tr>`).join('')}</tbody></table></div><div class="botbar"></div></div>`:'<div class="cont">次ページへ続く</div>';
+ const foot=last?`<div class="ft"><div class="gy"></div><div class="sum"><table class="tot" style="width:auto;margin-left:auto"><tbody>${sh.foot.map(([l,v])=>`<tr><td class="l">${esc(l)}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>${sh.rowsFn?`<div class="memo">MEMO${sh.memo?'\n'+esc(sh.memo):''}</div>`:''}<div class="botbar"></div></div>`:'<div class="cont">次ページへ続く</div>';
  return `<div class="pg">${badge}${head}${table}${foot}</div>`}
 function paginate(host,sh,ctx,rows){const pages=[];let cur=[],first=true;const LIM=1123-40;
  const fits=(rs,last)=>{host.innerHTML=pageHTML(sh,ctx,rs,{first,last});const pg=host.firstChild,tb=pg.querySelector('.ft')||pg.querySelector('.cont:last-of-type');const bottom=[...pg.children].filter(e=>e.tagName!=='STYLE').reduce((m,e)=>Math.max(m,e.offsetTop+e.offsetHeight),0);return bottom<=LIM};
@@ -1388,7 +1390,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v58';
+const APP_VER='mq-v59';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
