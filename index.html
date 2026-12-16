@@ -784,7 +784,9 @@ const noFor=q=>xNo||noPlan(q).no;
 const dateNo=q=>`${dateTxt(q)}　No.${noFor(q)}`;
 const dateTxt=q=>{const m=String(q.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(q.lang==='en'&&m)return `${MONTH[+m[2]-1]} ${+m[3]}, ${m[1]}`;return jpDate(q.date)};
 /* 英語の見積では英語の自社情報を使う（空欄の項目は日本語のまま） */
-function issuerFor(q){const is=settings.issuer,e=settings.issuerEn||{};if(q.lang!=='en')return [is.company,is.dept,is.zip,is.addr,is.person];
+/* 担当者：共有で使っているときは、その見積を作った人の名前（まだ保存前なら自分） */
+const personFor=q=>CLOUD?(q.createdByName||(q.createdBy?q.createdBy.split('@')[0]:'')||(me?me.name:'')||settings.issuer.person):settings.issuer.person;
+function issuerFor(q){const is=settings.issuer,e=settings.issuerEn||{};if(q.lang!=='en')return [is.company,is.dept,is.zip,is.addr,personFor(q)];
  return [e.company||is.company,e.dept||is.dept,e.addr?'':is.zip,e.addr||is.addr,e.person||is.person]}
 /* 詳細ページを作らないカテゴリの一覧用：各行の「内容」（空なら「項目」）を改行でつなぐ */
 const catDesc=c=>(c.rows||[]).map(r=>String(r.desc||'').trim()||String(r.item||'').trim()).filter(Boolean).join('\n');
@@ -1383,7 +1385,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v53';
+const APP_VER='mq-v54';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
