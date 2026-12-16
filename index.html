@@ -859,7 +859,8 @@ function buildInto(wb,internal,R,suf,man){const q=Q(),k=calc(q,R),t=TX[q.lang]||
  head(tot,'A M O U N T');if(internal)ihead(tot,[t.cost,t.pr,t.m]);
  let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sumDesc(c,sh?t.see(pno[i]):'');H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
   if(!sh){/* 詳細ページなし：カテゴリ名の見出し1段＋行ごと */
-   H(tot,r,24);put(tot,'C'+r,c.name+(String(c.note||'').trim()?'　'+String(c.note).trim():''),{bold:true},{horizontal:'left',vertical:'middle'});r++;
+   H(tot,r,24);put(tot,'C'+r,c.name,{bold:true},{horizontal:'center',vertical:'middle',wrapText:true});if(String(c.note||'').trim())put(tot,'D'+r,String(c.note).trim(),{},{horizontal:'left',vertical:'middle',wrapText:true});
+   (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{tot.getCell(col+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFECE4F3'}}});r++;
    c.rows.forEach((rw,j)=>{const kr=kc.rows[j];if(!String(rw.item||'').trim()&&!String(rw.desc||'').trim()&&!kr.amt)return;
     const ds=String(rw.desc||'');H(tot,r,Math.max(30,ds.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
     put(tot,'C'+r,rw.item||'',{},{horizontal:'center',wrapText:true});put(tot,'D'+r,ds,{},{horizontal:'left',vertical:'middle',wrapText:true});
@@ -967,7 +968,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
  const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];
    if(pn[i]){rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,t.see(pn[i])))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);return}
    /* 詳細ページを作らないカテゴリ：カテゴリ名を見出し1段、その下に行ごと（PRODUCT＝項目・DESCRIPTION＝内容） */
-   rows.push(`<tr style="height:34px" class="ch"><td class="c" colspan="2" style="text-align:left;padding-left:28px;font-weight:700">${esc(c.name)}${String(c.note||'').trim()?`<span style="font-weight:400;font-size:10px;margin-left:10px">${esc(String(c.note).trim())}</span>`:''}</td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
+   rows.push(`<tr style="height:34px;background:#ece4f3" class="ch"><td class="c" style="font-weight:700">${esc(c.name)}</td><td class="d">${esc(String(c.note||'').trim())}</td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
    c.rows.forEach((r,j)=>{const kr=kc.rows[j];if(!String(r.item||'').trim()&&!String(r.desc||'').trim()&&!kr.amt)return;
     rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(r.desc||'')}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.amt)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
    });
@@ -1371,7 +1372,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v47';
+const APP_VER='mq-v48';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
