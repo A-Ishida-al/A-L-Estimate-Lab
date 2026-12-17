@@ -514,11 +514,11 @@ const paren=s=>{s=String(s||'').trim();return !s?'':/^[（(].*[）)]$/.test(s)?s
 const pct=m=>m==null?'—':(m*100).toFixed(1)+'%';
 const stat=m=>m==null?'na':(m*100<+settings.threshold?'bad':'ok');
 
-/* 税抜の行は金額の後ろに※（Excelの表示形式の各区分に付ける） */
+/* 非課税の行は金額の後ろに※（Excelの表示形式の各区分に付ける） */
 const ntF=f=>f.split(';').map(x=>x+'"※"').join(';');
 const allNt=c=>c.rows.length>0&&c.rows.every(r=>r.noTax);
 function calc(q,R=rStd){const S=q.sub,d=DEC[S];let cs=0,cc=0;
- let nt=0;/* 税抜にした行の合計（消費税をかけない） */
+ let nt=0;/* 非課税にした行の合計（消費税をかけない） */
  const cats=q.cats.map(c=>{let a=0,k=0;const rows=c.rows.map(r=>{const p=cvR(R,r.price,r.pc,S),co=cvR(R,r.cost,r.cc,S),n=(+r.days||0)*(+r.qty||0),amt=rnd(p*n,d),ct=rnd(co*n,d);a+=amt;k+=ct;if(r.noTax)nt+=amt;return{p,co,amt,ct,m:amt?(amt-ct)/amt:null}});
   a=rnd(a,d);k=rnd(k,d);cs+=a;cc+=k;return{amt:a,cost:k,m:a?(a-k)/a:null,rows}});
  cs=rnd(cs,d);cc=rnd(cc,d);const mg=rnd(cs*(+q.mgmt||0)/100,d);
@@ -537,7 +537,7 @@ function rowH(r,ci,ri){const lockItem=ri===0&&Q().catOnly;const n=(f,v)=>f==='pr
 <label class="c-qty"><span class="ml">Q'TY<span class="jp">（数量）</span></span>${n('qty',r.qty)}</label>
 <div class="c-price"><span class="ml">PRICE<span class="jp">（単価）</span></span><div class="mon">${n('price',r.price)}<select data-rf="pc" aria-label="単価の通貨">${curOpts(r.pc)}</select></div></div>
 <div class="c-cost"><span class="ml">原価</span><div class="mon">${n('cost',r.cost)}<select data-rf="cc" aria-label="原価の通貨">${curOpts(r.cc)}</select></div><button class="tg" data-act="target" data-o="t${ci}_${ri}" hidden></button></div>
-<div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small><label class="ntx"><input type="checkbox" data-rf="noTax"${r.noTax?' checked':''}> 税抜</label></div>
+<div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small><label class="ntx"><input type="checkbox" data-rf="noTax"${r.noTax?' checked':''}> 非課税</label></div>
 <div class="c-m"><span class="ml">利益率</span><span class="chip" data-o="m${ci}_${ri}"></span></div>
 <button class="ib c-del" data-act="delrow" title="行を削除" aria-label="行を削除">×</button></div>`}
 function updDtlBtn(){const q=Q();if(!q)return;const a=$('#ckSplit'),b=$('#ckCatOnly');if(a)a.checked=!!q.split;if(b)b.checked=!!q.catOnly;document.body.classList.toggle('catonly',!!q.catOnly)}
@@ -917,7 +917,7 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
  const mEnd=mr2+ml.length;H(tot,mEnd,6.75);band(tot,mEnd+1,PURPLE,6.75);
  put(tot,'G'+sr,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});num(tot,'H'+sr,{formula:`SUM(H21:H${dr})`,result:k.sub},nr,{size:14,bold:true});
  put(tot,'G'+xr,q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(tot,'H'+xr,{formula:k.nt?`ROUND(MAX(0,H${sr}-${k.nt})*${(+q.tax||0)/100},${d})`:`ROUND(H${sr}*${(+q.tax||0)/100},${d})`,result:k.tax},nr,{size:14,bold:true});
- if(k.nt){put(tot,'C'+xr,q.lang==='en'?'※ Tax-exempt: '+fmt(k.nt,S):'※ 税抜（消費税の対象外）：'+fmt(k.nt,S),{size:11},{horizontal:'left',vertical:'middle'})}
+ if(k.nt){put(tot,'C'+xr,q.lang==='en'?'※ Non-taxable: '+fmt(k.nt,S):'※ 非課税：'+fmt(k.nt,S),{size:11},{horizontal:'left',vertical:'middle'})}
  tot.getCell('A16').value={formula:`H${sr}+H${xr}`,result:k.total};
  tot.pageSetup.printArea=`A1:J${mEnd+1}`;
  if(internal){num(tot,'K'+sr,{formula:`SUM(K21:K${dr})`,result:k.cc});num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.pr});
@@ -1019,7 +1019,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
    });
   rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
- const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(k.nt?[[q.lang==='en'?'※ Tax-exempt':'※ 税抜（消費税の対象外）',nv(k.nt)]]:[]).concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
+ const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(k.nt?[[q.lang==='en'?'※ Non-taxable':'※ 非課税',nv(k.nt)]]:[]).concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
 function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=settings.issuer;const badge=internal?`<div class="ibadge">社内用・取扱注意${ctx.manNote?'　'+esc(ctx.manNote):''}</div>`:'<div class="ibadge">CONFIDENTIAL</div>';
  const head=first?`<div class="bar"></div><div class="hd"><div>${q.lang==='en'?'':'<div class="ja">見積書</div>'}<img class="est" src="${IMG_EST}"><div class="to">${toLines(q).map(esc).join('<br>')}</div><div class="gr">${esc(t.g1)}<br>${esc(t.g2)}</div></div>
@@ -1448,7 +1448,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v69';
+const APP_VER='mq-v70';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
