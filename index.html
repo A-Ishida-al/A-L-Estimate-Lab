@@ -243,9 +243,9 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
 .panel{background:var(--bg);border-radius:16px;width:min(760px,100%);max-height:88vh;overflow:auto;padding:20px}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 #list{list-style:none;margin:0;padding:0}
-#list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 #list li span{font-size:13px;color:var(--mut);display:block}
-#list .lb{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#list .lv{display:flex;align-items:center;gap:10px;margin-top:6px}#list .lv>span{display:inline-block}#list .lv .num{font-size:15px;color:var(--ink);font-weight:700}#list .lb{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}#list .lkb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border:0;background:none;border-radius:8px;color:var(--mut)}#list .lkb.on{color:var(--ink)}#list button.lkb{cursor:pointer}#list .ph{visibility:hidden}#list button.lkb:hover{background:var(--soft)}#list .lkb svg{display:block}@media(max-width:700px){#list li{grid-template-columns:minmax(0,1fr)}#list .lb{justify-content:flex-start}}
 #list .lb button{min-height:36px}
 #list .cur{box-shadow:inset 4px 0 0 var(--em);padding-left:12px}
 .bk{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -1282,13 +1282,16 @@ function renderBudget(){const L=bgRows(),S=L.reduce((a,x)=>a+x.sales,0),Cs=L.red
  $('#bgTblBox').hidden=!own;if(!own){$('#bgTbl').innerHTML='';return}
  $('#bgTbl').innerHTML=`<table class="bgt"><thead><tr><th>作成者</th><th>件数</th><th>売上</th><th>外注費</th><th>粗利</th><th>粗利率</th></tr></thead><tbody>${ws.map(o=>`<tr><td>${esc(o.n)}</td><td>${o.k}</td><td>¥${fmtN(o.v)}</td><td>¥${fmtN(o.c)}</td><td>¥${fmtN(o.p)}</td><td>${o.v?(o.p/o.v*100).toFixed(1)+'%':'—'}</td></tr>`).join('')}</tbody></table>`}
 $('#bgPer').addEventListener('change',renderBudget);$('#bgKind').addEventListener('change',renderBudget);
+/* ロックのアイコン（運営マニュアルMakerと同じ形。色は文字色に合わせる） */
+const LK_ON='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M34 46V32a16 16 0 0 1 32 0v14" fill="none" stroke="currentColor" stroke-width="7"/><path fill="currentColor" fill-rule="evenodd" d="M29 44H71A11 11 0 0 1 82 55V77A11 11 0 0 1 71 88H29A11 11 0 0 1 18 77V55A11 11 0 0 1 29 44ZM47.2 66A6.5 6.5 0 1 1 52.8 66L56 77.5H44Z"/></svg>';
+const LK_OFF='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M64 46V21a13 13 0 0 0-26 0v1" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="18" y="46" width="64" height="42" rx="11" fill="none" stroke="currentColor" stroke-width="7"/><path fill="currentColor" d="M47.2 66A6.5 6.5 0 1 1 52.8 66L56 77.5H44Z"/></svg>';
 function renderList(){const qv=kana(String($('#libQ').value||'').trim());
  const L=quotes.slice().filter(x=>!CLOUD||listFilter==='all'||x.createdBy===(me&&me.email)||!x.createdBy).filter(x=>!qv||kana([fullTitle(x),x.client,x.date,creatorName(x)].join(' ')).includes(qv)).sort((a,b)=>b.updated-a.updated);
  $('#libCnt').textContent=L.length;
  {const q=Q(),k=calc(q),lk=CLOUD?lockOf(q.id):null;$('#libCur').innerHTML=`<div class="cur"><span class="lb">作業中</span><b>${esc(fullTitle(q)||'案件名なし')}</b><span>${esc(q.client||'宛先なし')}・${esc(q.date)}・${fmt(k.total,q.sub)}${lk?`<i class="lk">${esc(lk.name)}が編集中</i>`:''}</span><button data-act="gocur" class="pri">編集を続ける</button></div>`}
  $('#lsTools').hidden=!CLOUD;$('#bMig').hidden=!(CLOUD&&me&&(localQuotes||[]).length&&!LS.get('mq.migrated',null));document.querySelectorAll('[data-lf]').forEach(b=>b.classList.toggle('pri',b.dataset.lf===listFilter));
- $('#list').innerHTML=L.map(x=>{const k=calc(x);return `<li data-id="${x.id}" class="${x.id===curId?'cur':''}"><div><b>${esc(fullTitle(x)||'案件名なし')}</b><span>${esc(x.client||'宛先なし')}・${esc(x.date)}・更新 ${tm(x.updated)}${CLOUD?'・作成 '+esc(creatorName(x)):''}${CLOUD&&lockOf(x.id)?`<i class="lk">${esc(lockOf(x.id).name)}が編集中</i>`:''}${x.closed?'<i class="cl">ロック中</i>':''}</span></div><span class="num">${fmt(k.total,x.sub)}</span><span class="chip" data-s="${stat(k.m)}">${pct(k.m)}</span>
- <div class="lb"><button data-act="open">開く</button>${isEditor()?'<button data-act="dup">複製</button>':''}${isOwner()?(x.closed?'<button data-act="unclose">ロックを外す</button>':'<button data-act="close">ロック</button>'):''}${isOwner()&&!x.closed?'<button data-act="del">削除</button>':''}</div></li>`}).join('')||'<li class="hint">見積がありません</li>'}
+ $('#list').innerHTML=L.map(x=>{const k=calc(x),pn=personFor(x),lk=CLOUD&&lockOf(x.id);return `<li data-id="${x.id}" class="${x.id===curId?'cur':''}"><div class="lm"><b>${esc(fullTitle(x)||'案件名なし')}</b><span>${esc(x.client||'宛先なし')}・${esc(x.date)}・更新 ${tm(x.updated)}${pn?'・担当 '+esc(pn):''}${lk?`<i class="lk">${esc(lk.name)}が編集中</i>`:''}</span><div class="lv"><span class="num">${fmt(k.total,x.sub)}</span><span class="chip" data-s="${stat(k.m)}">${pct(k.m)}</span></div></div>
+ <div class="lb"><button data-act="open">開く</button>${isEditor()?'<button data-act="dup">複製</button>':''}${isOwner()?(x.closed?'<button class="ph" tabindex="-1" aria-hidden="true">削除</button>':'<button data-act="del">削除</button>'):''}${isOwner()?`<button class="lkb${x.closed?' on':''}" data-act="${x.closed?'unclose':'close'}" title="${x.closed?'ロック中':'ロックなし'}" aria-label="${x.closed?'ロック中':'ロックなし'}">${x.closed?LK_ON:LK_OFF}</button>`:`<span class="lkb${x.closed?' on':''}" title="${x.closed?'ロック中':'ロックなし'}">${x.closed?LK_ON:LK_OFF}</span>`}</div></li>`}).join('')||'<li class="hint">見積がありません</li>'}
 const openModal=()=>showTab('list');const closeModal=()=>{};
 $('#libQ').addEventListener('input',renderList);
 
@@ -1449,7 +1452,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v71';
+const APP_VER='mq-v72';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
