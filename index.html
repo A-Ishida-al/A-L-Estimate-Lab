@@ -515,17 +515,15 @@ const paren=s=>{s=String(s||'').trim();return !s?'':/^[（(].*[）)]$/.test(s)?s
 const pct=m=>m==null?'—':(m*100).toFixed(1)+'%';
 const stat=m=>m==null?'na':(m*100<+settings.threshold?'bad':'ok');
 
-/* 非課税の行は金額の後ろに※（Excelの表示形式の各区分に付ける） */
-const ntF=f=>f.split(';').map(x=>x+'"※"').join(';');
-const allNt=c=>c.rows.length>0&&c.rows.every(r=>r.noTax);
-function calc(q,R=rStd){const S=q.sub,d=DEC[S];let cs=0,cc=0;
- let nt=0;/* 非課税にした行の合計（消費税をかけない） */
- const cats=q.cats.map(c=>{let a=0,k=0;const rows=c.rows.map(r=>{const p=cvR(R,r.price,r.pc,S),co=cvR(R,r.cost,r.cc,S),n=(+r.days||0)*(+r.qty||0),amt=rnd(p*n,d),ct=rnd(co*n,d);a+=amt;k+=ct;if(r.noTax)nt+=amt;return{p,co,amt,ct,m:amt?(amt-ct)/amt:null}});
-  a=rnd(a,d);k=rnd(k,d);cs+=a;cc+=k;return{amt:a,cost:k,m:a?(a-k)/a:null,rows}});
- cs=rnd(cs,d);cc=rnd(cc,d);const mg=rnd(cs*(+q.mgmt||0)/100,d);
- const disc=q.discType==='pct'?rnd((cs+mg)*(+q.disc||0)/100,d):rnd(+q.disc||0,d);
- nt=rnd(nt,d);const sub=rnd(cs+mg-disc,d),pr=rnd(sub-cc,d),tax=rnd(Math.max(0,sub-nt)*(+q.tax||0)/100,d);
- return{cats,cs,cc,mg,disc,sub,pr,m:sub?pr/sub:null,tax,nt,total:rnd(sub+tax,d),prJ:Math.round(pr*R(S))}}
+/* 消費税は行ごと：「消費税」のチェックを外した行は0。管理費・値引きにも税率をかける。TAXの合計＝各行のTAXの合計 */
+function calc(q,R=rStd){const S=q.sub,d=DEC[S],tr=(+q.tax||0)/100;let cs=0,cc=0,ts=0;
+ let nt=0;
+ const cats=q.cats.map(c=>{let a=0,k=0,x=0;const rows=c.rows.map(r=>{const p=cvR(R,r.price,r.pc,S),co=cvR(R,r.cost,r.cc,S),n=(+r.days||0)*(+r.qty||0),amt=rnd(p*n,d),ct=rnd(co*n,d),tx=r.noTax?0:rnd(amt*tr,d);a+=amt;k+=ct;x+=tx;if(r.noTax)nt+=amt;return{p,co,amt,ct,tx,m:amt?(amt-ct)/amt:null}});
+  a=rnd(a,d);k=rnd(k,d);x=rnd(x,d);cs+=a;cc+=k;ts+=x;return{amt:a,cost:k,tx:x,m:a?(a-k)/a:null,rows}});
+ cs=rnd(cs,d);cc=rnd(cc,d);const mg=rnd(cs*(+q.mgmt||0)/100,d),mgTx=rnd(mg*tr,d);
+ const disc=q.discType==='pct'?rnd((cs+mg)*(+q.disc||0)/100,d):rnd(+q.disc||0,d),discTx=rnd(disc*tr,d);
+ nt=rnd(nt,d);const sub=rnd(cs+mg-disc,d),pr=rnd(sub-cc,d),tax=rnd(ts+mgTx-discTx,d);
+ return{cats,cs,cc,mg,mgTx,disc,discTx,sub,pr,m:sub?pr/sub:null,tax,nt,total:rnd(sub+tax,d),prJ:Math.round(pr*R(S))}}
 function targetVal(r,q){if(!(+r.cost))return null;const c=conv(r.cost,r.cc,r.pc);return rnd(c*(1+(+q.markup||0)/100),DEC[r.pc])}
 
 /* ---------- 描画 ---------- */
@@ -538,7 +536,7 @@ function rowH(r,ci,ri){const lockItem=ri===0&&Q().catOnly;const n=(f,v)=>f==='pr
 <label class="c-qty"><span class="ml">Q'TY<span class="jp">（数量）</span></span>${n('qty',r.qty)}</label>
 <div class="c-price"><span class="ml">PRICE<span class="jp">（単価）</span></span><div class="mon">${n('price',r.price)}<select data-rf="pc" aria-label="単価の通貨">${curOpts(r.pc)}</select></div></div>
 <div class="c-cost"><span class="ml">原価</span><div class="mon">${n('cost',r.cost)}<select data-rf="cc" aria-label="原価の通貨">${curOpts(r.cc)}</select></div><button class="tg" data-act="target" data-o="t${ci}_${ri}" hidden></button></div>
-<div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small><label class="ntx"><input type="checkbox" data-rf="noTax"${r.noTax?' checked':''}> 非課税</label></div>
+<div class="c-amt"><span class="ml">AMOUNT<span class="jp">（金額）</span></span><b class="num" data-o="a${ci}_${ri}"></b><small class="num" data-o="u${ci}_${ri}"></small><label class="ntx"><input type="checkbox" data-rf="taxOn"${r.noTax?'':' checked'}> 消費税</label></div>
 <div class="c-m"><span class="ml">利益率</span><span class="chip" data-o="m${ci}_${ri}"></span></div>
 <button class="ib c-del" data-act="delrow" title="行を削除" aria-label="行を削除">×</button></div>`}
 function updDtlBtn(){const q=Q();if(!q)return;const a=$('#ckSplit'),b=$('#ckCatOnly');if(a)a.checked=!!q.split;if(b)b.checked=!!q.catOnly;document.body.classList.toggle('catonly',!!q.catOnly)}
@@ -820,32 +818,32 @@ const nfBig=S=>{const z=DEC[S]?'#,##0.00':'#,##0';return `"${SYM[S]}"${z};[Red]"
 const jpDate=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${+m[1]}/${+m[2]}/${+m[3]}`:String(s||'')};
 const wlen=s=>[...String(s||'')].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?2:1),0);
 const lines=(s,cap)=>String(s||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(wlen(l)/cap)),0);
-function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,d=DEC[S],nr=nfRow(S),th=(+settings.threshold||0)/100,is=settings.issuer;
+function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,d=DEC[S],TR=(+q.tax||0)/100,nr=nfRow(S),th=(+settings.threshold||0)/100,is=settings.issuer;
  const used=wb._used||(wb._used=[]),sn=n=>{let b=String(n||'Sheet').replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28-suf.length)||'Sheet',x=b+suf,i=2;while(used.includes(x.toLowerCase()))x=b+'_'+(i++)+suf;used.push(x.toLowerCase());return x};
  if(!wb._img)wb._img={est:wb.addImage({base64:IMG_EST,extension:'png'}),logo:wb.addImage({base64:IMG_LOGO,extension:'png'})};
  const manNote=man?'【手動レートで計算】'+man.used.map(c=>rateTxt(c,man.R(c))).join('　'):'';
  const ref=n=>`'${n.replace(/'/g,"''")}'`;
  const badRule=(r,lim=th)=>({ref:r,rules:[{type:'cellIs',operator:'lessThan',formulae:[lim],style:{font:{color:{argb:'FFD7263D'},bold:true},fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFFDE4E7'}}}}]});
- const AJ='ABCDEFGHIJ'.split('');
+ const AJ='ABCDEFGHIJK'.split('');
  const put=(ws,a,v,font={},al={},fmt)=>{const c=ws.getCell(a);c.value=v;c.font=xf(font);c.alignment={vertical:'middle',...al};if(fmt)c.numFmt=fmt;return c};
  const band=(ws,r,argb,h)=>{ws.getRow(r).height=h;AJ.forEach(c=>ws.getCell(c+r).fill={type:'pattern',pattern:'solid',fgColor:{argb}})};
  const H=(ws,r,h)=>{ws.getRow(r).height=h};
- const setup=ws=>{[['A',3.9],['B',6],['C',22],['D',34],['E',10],['F',10],['G',18],['H',18],['I',3.9],['J',3.9],['K',16],['L',16],['M',16],['N',16],['O',11]].forEach(([c,w])=>ws.getColumn(c).width=w);
+ const setup=ws=>{[['A',3.9],['B',6],['C',22],['D',30],['E',9],['F',9],['G',16],['H',14],['I',18],['J',3.9],['K',3.9],['L',16],['M',16],['N',16],['O',16],['P',11]].forEach(([c,w])=>ws.getColumn(c).width=w);
   ws.views=[{showGridLines:false}];
   ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:0.118,right:0.118,top:0.354,bottom:0.354,header:0.3,footer:0.3}}};
  const head=(ws,label,note)=>{setup(ws);
   [[1,19.5],[3,24],[4,18.75],[5,18.75],[6,18.75],[7,18.75],[8,18.75],[9,18.75],[10,18.75],[11,18.75],[12,7.5],[13,32.25],[14,8.25],[16,45],[19,26.25],[20,7.5]].forEach(([r,h])=>H(ws,r,h));
   if(manNote&&internal)put(ws,'C1',manNote,{bold:true,color:{argb:'FFD7263D'}});
   band(ws,2,PURPLE,5.25);
-  put(ws,'H3',dateNo(q),{size:14},{horizontal:'right'});
+  put(ws,'I3',dateNo(q),{size:14},{horizontal:'right'});
   if(q.lang!=='en')put(ws,'C4','見積書',{size:12},{vertical:'bottom'});
   ws.addImage(wb._img.est,{tl:{col:2.02,row:4.15},ext:{width:430,height:50},editAs:'oneCell'});
-  ws.addImage(wb._img.logo,{tl:{col:7.33,row:3.02},ext:{width:82,height:72},editAs:'oneCell'});
-  {const iv=issuerFor(q);[['H7',iv[0]],['H8',iv[1]],['H9',iv[2]],['H10',iv[3]],['H11',t.person+(iv[4]||'')]].forEach(([a,v])=>put(ws,a,v||'',{},{horizontal:'right'}))}
+  ws.addImage(wb._img.logo,{tl:{col:8.33,row:3.02},ext:{width:82,height:72},editAs:'oneCell'});
+  {const iv=issuerFor(q);[['I7',iv[0]],['I8',iv[1]],['I9',iv[2]],['I10',iv[3]],['I11',t.person+(iv[4]||'')]].forEach(([a,v])=>put(ws,a,v||'',{},{horizontal:'right'}))}
   {const tl=toLines(q);ws.mergeCells('C8:D9');put(ws,'C8',tl.join('\n'),{size:tl.length>1?16:20},{horizontal:'left',wrapText:true})}
   put(ws,'C10',t.g1,{},{vertical:'bottom'});put(ws,'C11',t.g2,{},{vertical:'bottom'});
   put(ws,'C13',t.proj+fullTitle(q),{size:18,bold:true});
-  ws.mergeCells('A15:J15');ws.mergeCells('A16:J16');
+  ws.mergeCells('A15:K15');ws.mergeCells('A16:K16');
   const lc=ws.getCell('A15');
   if(note){lc.value={richText:[{text:label,font:xf({size:14,color:{argb:'FFFFFFFF'}})},{text:'\n'+paren(note),font:xf({size:12,color:{argb:'FFFFFFFF'}})}]};H(ws,15,40)}
   else{lc.value=label;lc.font=xf({size:14,color:{argb:'FFFFFFFF'}});H(ws,15,20.25)}
@@ -853,8 +851,8 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
   [15,16].forEach(r=>AJ.forEach(c=>ws.getCell(c+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:PURPLE}}));
   const a=ws.getCell('A16');a.font=xf({size:28,bold:true,color:{argb:'FFFFFFFF'}});a.alignment={horizontal:'center',vertical:'middle'};a.numFmt=nfBig(S);
   band(ws,17,PURPLE,7.5);band(ws,18,GRAY,6.75);
-  ['P R O D U C T','D E S C R I P T I O N','D A T E',"Q' T Y",'P R I C E','A M O U N T'].forEach((v,i)=>put(ws,'CDEFGH'[i]+19,v,{bold:true},{horizontal:'center'}))};
- const ihead=(ws,labels)=>labels.forEach((v,i)=>put(ws,'KLMNO'[i]+19,v,{},{horizontal:'center'}));
+  ['P R O D U C T','D E S C R I P T I O N','D A T E',"Q' T Y",'P R I C E','T A X','A M O U N T'].forEach((v,i)=>put(ws,'CDEFGHI'[i]+19,v,{bold:true},{horizontal:'center'}))};
+ const ihead=(ws,labels)=>labels.forEach((v,i)=>put(ws,'LMNOP'[i]+19,v,{},{horizontal:'center'}));
  const num=(ws,a,v,fmt=nr,font={})=>put(ws,a,v,font,{horizontal:'right'},fmt);
  const pctc=(ws,a,f,font={})=>put(ws,a,f,font,{horizontal:'right'},'0.0%');
  const foot=(ws,r,labels)=>{/* 灰帯→小計→（税）→紫帯 */
@@ -871,60 +869,61 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
    const x=kc.rows[j],h=Math.max(30,Math.max(lines(row.desc,30),lines(row.item,20))*17+12);H(ws,r,h);
    put(ws,'C'+r,row.item||'',{},{horizontal:'center',wrapText:true});put(ws,'D'+r,row.desc||'',{},{horizontal:'left',wrapText:true});
    put(ws,'E'+r,+row.days||0,{},{horizontal:'center'},'#,##0.##');put(ws,'F'+r,+row.qty||0,{},{horizontal:'center'},'#,##0.##');
-   num(ws,'G'+r,x.p);num(ws,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:x.amt},row.noTax?ntF(nr):nr);
-   if(internal){num(ws,'K'+r,x.co);num(ws,'L'+r,{formula:`ROUND(K${r}*F${r}*E${r},${d})`,result:x.ct});num(ws,'M'+r,{formula:`H${r}-L${r}`,result:x.amt-x.ct});
-    num(ws,'N'+r,{formula:`ROUND(K${r}*(1+${(+q.markup||0)/100}),${d})`});pctc(ws,'O'+r,{formula:`IF(H${r}=0,"",M${r}/H${r})`})}
+   num(ws,'G'+r,x.p);num(ws,'H'+r,row.noTax?0:{formula:`ROUND(G${r}*F${r}*E${r}*${TR},${d})`,result:x.tx});num(ws,'I'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})+H${r}`,result:x.amt+x.tx});
+   if(internal){num(ws,'L'+r,x.co);num(ws,'M'+r,{formula:`ROUND(L${r}*F${r}*E${r},${d})`,result:x.ct});num(ws,'N'+r,{formula:`I${r}-H${r}-M${r}`,result:x.amt-x.ct});
+    num(ws,'O'+r,{formula:`ROUND(L${r}*(1+${(+q.markup||0)/100}),${d})`});pctc(ws,'P'+r,{formula:`IF(I${r}-H${r}=0,"",N${r}/(I${r}-H${r}))`})}
    r++});
-  const last=r-1,s=foot(ws,r,[['L',t.costT],['M',t.pr],['O',t.m]]);subRows[i]=s;
+  const last=r-1,s=foot(ws,r,[['M',t.costT],['N',t.pr],['P',t.m]]);subRows[i]=s;
   H(ws,s,30.75);ws.mergeCells(`C${s}:D${s+2}`);put(ws,'C'+s,'MEMO',{},{horizontal:'left',vertical:'top'});
   put(ws,'G'+s,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});
-  num(ws,'H'+s,last>=first?{formula:`SUM(H${first}:H${last})`,result:kc.amt}:0,nr,{size:14,bold:true});
-  if(internal){num(ws,'L'+s,last>=first?{formula:`SUM(L${first}:L${last})`,result:kc.cost}:0);num(ws,'M'+s,{formula:`H${s}-L${s}`,result:kc.amt-kc.cost});pctc(ws,'O'+s,{formula:`IF(H${s}=0,"",M${s}/H${s})`},{bold:true});if(last>=first)ws.addConditionalFormatting(badRule(`O${first}:O${last}`,0))}
-  H(ws,s+1,6.75);H(ws,s+2,6.75);band(ws,s+3,PURPLE,6.75);
-  const a=ws.getCell('A16');a.value={formula:`H${s}`,result:kc.amt};
-  ws.pageSetup.printArea=`A1:J${s+3}`});
+  num(ws,'I'+s,last>=first?{formula:`SUM(I${first}:I${last})-SUM(H${first}:H${last})`,result:kc.amt}:0,nr,{size:14,bold:true});
+  H(ws,s+1,30.75);put(ws,'G'+(s+1),q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(ws,'I'+(s+1),last>=first?{formula:`SUM(H${first}:H${last})`,result:kc.tx}:0,nr,{size:14,bold:true});
+  if(internal){num(ws,'M'+s,last>=first?{formula:`SUM(M${first}:M${last})`,result:kc.cost}:0);num(ws,'N'+s,{formula:`I${s}-M${s}`,result:kc.amt-kc.cost});pctc(ws,'P'+s,{formula:`IF(I${s}=0,"",N${s}/I${s})`},{bold:true});if(last>=first)ws.addConditionalFormatting(badRule(`P${first}:P${last}`,0))}
+  H(ws,s+2,6.75);band(ws,s+3,PURPLE,6.75);
+  const a=ws.getCell('A16');a.value={formula:`I${s}+I${s+1}`,result:kc.amt+kc.tx};
+  ws.pageSetup.printArea=`A1:K${s+3}`});
  /* トータル */
  head(tot,'A M O U N T');if(internal)ihead(tot,[t.cost,t.pr,t.m]);
  let r=21;q.cats.forEach((c,i)=>{const sh=sheets[i]?ref(sheets[i].name):null,kc=k.cats[i],dsc=sumDesc(c,sh?t.see(pno[i]):'');H(tot,r,Math.max(33.75,dsc.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
   if(!sh){/* 詳細ページなし：カテゴリ名の見出し1段＋行ごと */
    if(!q.catOnly){H(tot,r,24);put(tot,'C'+r,c.name,{bold:true},{horizontal:'center',vertical:'middle',wrapText:true});if(String(c.note||'').trim())put(tot,'D'+r,String(c.note).trim(),{},{horizontal:'left',vertical:'middle',wrapText:true});
-   (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{tot.getCell(col+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFECE4F3'}}});r++}
+   (internal?['C','D','E','F','G','H','I','J','K','L','M','N']:['C','D','E','F','G','H','I']).forEach(col=>{tot.getCell(col+r).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFECE4F3'}}});r++}
    c.rows.forEach((rw,j)=>{const kr=kc.rows[j];if(!String(rw.item||'').trim()&&!String(rw.desc||'').trim()&&!kr.amt)return;
     const ds=q.catOnly&&j===0?[rw.desc,c.note].map(x=>String(x||'').trim()).filter(Boolean).join('\n'):String(rw.desc||'');H(tot,r,Math.max(30,ds.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/22)),0)*15+8));
     put(tot,'C'+r,rw.item||'',{},{horizontal:'center',wrapText:true});put(tot,'D'+r,ds,{},{horizontal:'left',vertical:'middle',wrapText:true});
     put(tot,'E'+r,+rw.days||0,{},{horizontal:'center'});put(tot,'F'+r,+rw.qty||0,{},{horizontal:'center'});
-    num(tot,'G'+r,kr.p);num(tot,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:kr.amt},rw.noTax?ntF(nr):nr);
-    if(internal){num(tot,'K'+r,kr.ct);num(tot,'L'+r,{formula:`H${r}-K${r}`,result:kr.amt-kr.ct});pctc(tot,'M'+r,{formula:`IF(H${r}=0,"",L${r}/H${r})`})}
+    num(tot,'G'+r,kr.p);num(tot,'H'+r,rw.noTax?0:{formula:`ROUND(G${r}*F${r}*E${r}*${TR},${d})`,result:kr.tx});num(tot,'I'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})+H${r}`,result:kr.amt+kr.tx});
+    if(internal){num(tot,'L'+r,kr.ct);num(tot,'M'+r,{formula:`I${r}-H${r}-L${r}`,result:kr.amt-kr.ct});pctc(tot,'N'+r,{formula:`IF(I${r}-H${r}=0,"",M${r}/(I${r}-H${r}))`})}
     r++});
    H(tot,r,16);r++;return}
   put(tot,'C'+r,c.name,{},{horizontal:'center',wrapText:true});put(tot,'D'+r,dsc,{},{horizontal:'left',vertical:'middle',wrapText:true});
   put(tot,'E'+r,1,{},{horizontal:'center'});put(tot,'F'+r,1,{},{horizontal:'center'});
-  num(tot,'G'+r,sh?{formula:`${sh}!H${subRows[i]}`,result:kc.amt}:kc.amt);num(tot,'H'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})`,result:kc.amt},allNt(c)?ntF(nr):nr);
-  if(internal){num(tot,'K'+r,sh?{formula:`${sh}!L${subRows[i]}`,result:kc.cost}:kc.cost);num(tot,'L'+r,{formula:`H${r}-K${r}`,result:kc.amt-kc.cost});pctc(tot,'M'+r,{formula:`IF(H${r}=0,"",L${r}/H${r})`})}
+  num(tot,'G'+r,sh?{formula:`${sh}!I${subRows[i]}`,result:kc.amt}:kc.amt);num(tot,'H'+r,sh?{formula:`${sh}!I${subRows[i]+1}`,result:kc.tx}:kc.tx);num(tot,'I'+r,{formula:`ROUND(G${r}*F${r}*E${r},${d})+H${r}`,result:kc.amt+kc.tx});
+  if(internal){num(tot,'L'+r,sh?{formula:`${sh}!M${subRows[i]}`,result:kc.cost}:kc.cost);num(tot,'M'+r,{formula:`I${r}-H${r}-L${r}`,result:kc.amt-kc.cost});pctc(tot,'N'+r,{formula:`IF(I${r}-H${r}=0,"",M${r}/(I${r}-H${r}))`})}
   H(tot,r+1,16);r+=2});
  const lastCat=Math.max(21,r-1),mr=r;H(tot,mr,33.75);
  put(tot,'C'+mr,q.mgLabel||t.mg,{},{horizontal:'center'});
- (internal?['C','D','E','F','G','H','I','J','K','L','M']:['C','D','E','F','G','H']).forEach(col=>{const c=tot.getCell(col+mr);c.border={...(c.border||{}),top:{style:'thin',color:{argb:'FF000000'}}}});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
- num(tot,'H'+mr,{formula:`ROUND(SUM(H21:H${lastCat})*E${mr},${d})`,result:k.mg});
- if(internal){num(tot,'K'+mr,0);num(tot,'L'+mr,{formula:`H${mr}-K${mr}`,result:k.mg})}
+ (internal?['C','D','E','F','G','H','I','J','K','L','M','N']:['C','D','E','F','G','H','I']).forEach(col=>{const c=tot.getCell(col+mr);c.border={...(c.border||{}),top:{style:'thin',color:{argb:'FF000000'}}}});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
+ /* 管理費：税抜の金額（AMOUNT−TAX）の合計に％をかける。管理費にも消費税がかかる */
+ num(tot,'G'+mr,{formula:`ROUND((SUM(I21:I${lastCat})-SUM(H21:H${lastCat}))*E${mr},${d})`,result:k.mg});num(tot,'H'+mr,{formula:`ROUND(G${mr}*${TR},${d})`,result:k.mgTx});num(tot,'I'+mr,{formula:`G${mr}+H${mr}`,result:k.mg+k.mgTx});
+ if(internal){num(tot,'L'+mr,0);num(tot,'M'+mr,{formula:`G${mr}-L${mr}`,result:k.mg})}
  let dr=mr;if(k.disc){dr=mr+1;H(tot,dr,33.75);put(tot,'C'+dr,t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''),{},{horizontal:'center'});
-  num(tot,'H'+dr,q.discType==='pct'?{formula:`-ROUND(SUM(H21:H${mr})*${(+q.disc||0)/100},${d})`,result:-k.disc}:-k.disc,DEC[S]?'#,##0.00;-#,##0.00':'#,##0;-#,##0');if(internal)num(tot,'L'+dr,{formula:`H${dr}`,result:-k.disc})}
- const sr=foot(tot,dr+1,[['K',t.cost],['L',t.pr],['M',t.m]]),xr=sr+2;
+  {const nf=DEC[S]?'#,##0.00;-#,##0.00':'#,##0;-#,##0';num(tot,'G'+dr,q.discType==='pct'?{formula:`-ROUND((SUM(I21:I${mr})-SUM(H21:H${mr}))*${(+q.disc||0)/100},${d})`,result:-k.disc}:-k.disc,nf);num(tot,'H'+dr,{formula:`ROUND(G${dr}*${TR},${d})`,result:-k.discTx},nf);num(tot,'I'+dr,{formula:`G${dr}+H${dr}`,result:-k.disc-k.discTx},nf)}if(internal)num(tot,'M'+dr,{formula:`G${dr}`,result:-k.disc})}
+ const sr=foot(tot,dr+1,[['L',t.cost],['M',t.pr],['N',t.m]]),xr=sr+2;
  /* MEMOはTAXの下に全幅で入れる */
  /* MEMOは1行ずつ別の行に入れる（1セルだとExcelの行の高さの上限で切れるため）。長い行は折り返し分の高さを取る */
  const mr2=xr+2,ml=['MEMO'].concat(q.memo?String(q.memo).replace(/\r/g,'').split('\n'):[]);
  [[sr,30.75],[sr+1,6.75],[xr,30.75],[xr+1,6.75]].forEach(([a,h])=>H(tot,a,h));
- ml.forEach((tx,i)=>{const rr=mr2+i;H(tot,rr,Math.min(409,lines(tx,88)*16+4));tot.mergeCells(`C${rr}:H${rr}`);if(tx!=='')put(tot,'C'+rr,tx,{},{horizontal:'left',vertical:'top',wrapText:true})});
+ ml.forEach((tx,i)=>{const rr=mr2+i;H(tot,rr,Math.min(409,lines(tx,88)*16+4));tot.mergeCells(`C${rr}:I${rr}`);if(tx!=='')put(tot,'C'+rr,tx,{},{horizontal:'left',vertical:'top',wrapText:true})});
  const mEnd=mr2+ml.length;H(tot,mEnd,6.75);band(tot,mEnd+1,PURPLE,6.75);
- put(tot,'G'+sr,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});num(tot,'H'+sr,{formula:`SUM(H21:H${dr})`,result:k.sub},nr,{size:14,bold:true});
- put(tot,'G'+xr,q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(tot,'H'+xr,{formula:k.nt?`ROUND(MAX(0,H${sr}-${k.nt})*${(+q.tax||0)/100},${d})`:`ROUND(H${sr}*${(+q.tax||0)/100},${d})`,result:k.tax},nr,{size:14,bold:true});
- if(k.nt){put(tot,'C'+xr,q.lang==='en'?'※ Non-taxable: '+fmt(k.nt,S):'※ 非課税：'+fmt(k.nt,S),{size:11},{horizontal:'left',vertical:'middle'})}
- tot.getCell('A16').value={formula:`H${sr}+H${xr}`,result:k.total};
- tot.pageSetup.printArea=`A1:J${mEnd+1}`;
- if(internal){num(tot,'K'+sr,{formula:`SUM(K21:K${dr})`,result:k.cc});num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.pr});
-  pctc(tot,'M'+sr,{formula:`IF(H${sr}=0,"",L${sr}/H${sr})`,result:k.m??''},{bold:true});tot.addConditionalFormatting(badRule(`M${sr}`));
+ put(tot,'G'+sr,'S U B T O T A L',{size:14,bold:true},{horizontal:'right'});num(tot,'I'+sr,{formula:`SUM(I21:I${dr})-SUM(H21:H${dr})`,result:k.sub},nr,{size:14,bold:true});
+ put(tot,'G'+xr,q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,{size:14,bold:true},{horizontal:'right'});num(tot,'I'+xr,{formula:`SUM(H21:H${dr})`,result:k.tax},nr,{size:14,bold:true});
+ tot.getCell('A16').value={formula:`I${sr}+I${xr}`,result:k.total};
+ tot.pageSetup.printArea=`A1:K${mEnd+1}`;
+ if(internal){num(tot,'L'+sr,{formula:`SUM(L21:L${dr})`,result:k.cc});num(tot,'M'+sr,{formula:`SUM(M21:M${dr})`,result:k.pr});
+  pctc(tot,'N'+sr,{formula:`IF(I${sr}=0,"",M${sr}/I${sr})`,result:k.m??''},{bold:true});tot.addConditionalFormatting(badRule(`N${sr}`));
   /* 為替レート（1ファイルにまとめるときは、外貨を使っていなければシートを作らない） */
-  if(lean&&!usedCur(q).length){put(tot,'K'+(xr+4),t.prj,{bold:true});num(tot,'L'+(xr+4),k.prJ,XF.JPY,{bold:true});return}
+  if(lean&&!usedCur(q).length){put(tot,'L'+(xr+4),t.prj,{bold:true});num(tot,'M'+(xr+4),k.prJ,XF.JPY,{bold:true});return}
   const rs=wb.addWorksheet(sn(t.rt));rs.views=[{showGridLines:false}];rs.getColumn('A').width=10;['B','C','D'].forEach(x=>rs.getColumn(x).width=18);rs.getColumn('E').width=56;
   put(rs,'A1',t.rt+(man?'（手動入力）':''),{size:14,bold:true});
   (man?['通貨','計算レート（手動）','','','備考']:['通貨','仲値（TTM）','上乗せ','計算レート','備考']).forEach((v,i)=>put(rs,'ABCDE'[i]+3,v,{bold:true}));
@@ -936,8 +935,8 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
    put(rs,'E'+n,note+(c==='KRW'?'／1ウォンあたり（銀行表示は100ウォンあたり）':''))});
   put(rs,'A10',man?'このシート群は、書き出し時に手動で入力したレートで計算しています。':'換算ルール：三菱UFJ銀行の仲値＋上乗せのレートで、売値・原価とも換算しています。');
   put(rs,'A11','書き出し日時');put(rs,'B11',new Date().toLocaleString('ja-JP'));
-  put(tot,'K'+(xr+4),t.prj,{bold:true});
-  num(tot,'L'+(xr+4),{formula:`ROUND(L${sr}*${ref(rs.name)}!${man?'B':'D'}${4+CUR.indexOf(S)},0)`,result:k.prJ},XF.JPY,{bold:true})}}
+  put(tot,'L'+(xr+4),t.prj,{bold:true});
+  num(tot,'M'+(xr+4),{formula:`ROUND(M${sr}*${ref(rs.name)}!${man?'B':'D'}${4+CUR.indexOf(S)},0)`,result:k.prJ},XF.JPY,{bold:true})}}
 async function saveFile(name,blob,multi){
  if(window.claude&&claude.use){let dl=null;try{dl=await claude.use('downloads')}catch(e){}
   if(dl){try{await dl.save({filename:name,data:blob});toast(`書き出しました：${name}`);return true}catch(e){toast(e&&e.code==='declined'?'保存をキャンセルしました':'保存できませんでした（'+(e&&e.code||'error')+'）');return false}}}
@@ -1005,29 +1004,29 @@ const PCSS=`.pg{width:794px;height:1123px;background:#fff;color:#000;font-family
 .pg.cmp3,.pg.cmp4{line-height:1.3}.pg.cmp3 .est,.pg.cmp4 .est{width:300px;margin:0 0 4px}.pg.cmp3 .ja,.pg.cmp4 .ja{margin-top:6px}.pg.cmp3 .amt .v,.pg.cmp4 .amt .v{font-size:26px}
 .pg.cmp3 table tbody tr,.pg.cmp4 table tbody tr{height:auto!important}.pg.cmp3 table td,.pg.cmp4 table td{padding-top:2px;padding-bottom:2px}.pg.cmp3 th,.pg.cmp4 th{padding:3px 0 4px}.pg.cmp3 .ft,.pg.cmp4 .ft{margin-top:6px}.pg.cmp3 .gy,.pg.cmp4 .gy{margin-bottom:4px}.pg.cmp3 .ft .gy,.pg.cmp4 .ft .gy{height:6px;margin-bottom:4px}.pg.cmp3 .tot td,.pg.cmp4 .tot td{padding-top:1px;padding-bottom:2px}.pg.cmp3 .memo,.pg.cmp4 .memo{padding-top:4px;margin-top:4px}.pg.cmp3 .botbar,.pg.cmp4 .botbar{margin-top:6px}
 .pg.cmp3 table td{font-size:10.5px}.pg.cmp3 th{font-size:10px}.pg.cmp4 table td{font-size:9.5px}.pg.cmp4 th{font-size:9.5px}.pg.cmp4 .memo{font-size:10px}`;
-function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,NC=internal?8:6;const pc=(a,b)=>a?((a-b)/a*100).toFixed(1)+'%':'—';
+function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.sub,NC=internal?9:7;const pc=(a,b)=>a?((a-b)/a*100).toFixed(1)+'%':'—';
  const nv=v=>{const n=+v||0;return (n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:DEC[S],maximumFractionDigits:DEC[S]})};
  const cats=q.cats.map((c,i)=>{const kc=k.cats[i],rows=[];c.rows.forEach((r,j)=>{if(j>0&&String(r.item||'').trim())rows.push(`<tr class="sp"><td colspan="${NC}"></td></tr>`);const x=kc.rows[j];
-   rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.amt)}${r.noTax?'※':''}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
-  return{incl:dtlOn(q,c),label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt,rows,foot:[['S U B T O T A L',nv(kc.amt)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
+   rows.push(`<tr><td class="c">${esc(r.item)}</td><td class="d">${esc(r.desc)}</td><td class="m">${esc(+r.days||0)}</td><td class="m">${esc(+r.qty||0)}</td><td class="n">${nv(x.p)}</td><td class="n">${nv(x.tx)}</td><td class="n">${nv(x.amt+x.tx)}</td>${internal?`<td class="n ic">${nv(x.ct)}</td><td class="n ic${x.amt-x.ct<0?' neg':''}">${pc(x.amt,x.ct)}</td>`:''}</tr>`)});
+  return{incl:dtlOn(q,c),label:esc(c.name),note:c.note&&String(c.note).trim()?esc(paren(c.note)):'',amount:kc.amt+kc.tx,rows,foot:[['S U B T O T A L',nv(kc.amt)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(kc.tx)]].concat(internal?[['原価合計',nv(kc.cost)],['粗利',nv(kc.amt-kc.cost)],['粗利率',pc(kc.amt,kc.cost)]]:[]),memo:''}});
  const totRows=pn=>{const rows=[];q.cats.forEach((c,i)=>{const kc=k.cats[i];
-   if(pn[i]){rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,t.see(pn[i])))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.amt)}${allNt(c)?'※':''}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);return}
+   if(pn[i]){rows.push(`<tr style="height:46px"><td class="c">${esc(c.name)}</td><td class="d">${esc(sumDesc(c,t.see(pn[i])))}</td><td class="m">1</td><td class="m">1</td><td class="n">${nv(kc.amt)}</td><td class="n">${nv(kc.tx)}</td><td class="n">${nv(kc.amt+kc.tx)}</td>${internal?`<td class="n ic">${nv(kc.cost)}</td><td class="n ic">${pc(kc.amt,kc.cost)}</td>`:''}</tr>`);return}
    /* 詳細ページを作らないカテゴリ：カテゴリ名を見出し1段、その下に行ごと（PRODUCT＝項目・DESCRIPTION＝内容） */
-   if(!q.catOnly)rows.push(`<tr style="height:34px;background:#ece4f3" class="ch"><td class="c" style="font-weight:700">${esc(c.name)}</td><td class="d">${esc(String(c.note||'').trim())}</td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
+   if(!q.catOnly)rows.push(`<tr style="height:34px;background:#ece4f3" class="ch"><td class="c" style="font-weight:700">${esc(c.name)}</td><td class="d">${esc(String(c.note||'').trim())}</td><td></td><td></td><td></td><td></td><td></td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);
    c.rows.forEach((r,j)=>{const kr=kc.rows[j];if(!String(r.item||'').trim()&&!String(r.desc||'').trim()&&!kr.amt)return;
     const dd=q.catOnly&&j===0?[r.desc,c.note].map(x=>String(x||'').trim()).filter(Boolean).join('\n'):(r.desc||'');
-    rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(dd)}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.amt)}${r.noTax?'※':''}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
+    rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(dd)}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.tx)}</td><td class="n">${nv(kr.amt+kr.tx)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
    });
-  rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td></td><td class="n">${nv(k.mg)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
-  if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
- const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(k.nt?[[q.lang==='en'?'※ Non-taxable':'※ 非課税',nv(k.nt)]]:[]).concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
+  rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td class="n">${nv(k.mg)}</td><td class="n">${nv(k.mgTx)}</td><td class="n">${nv(k.mg+k.mgTx)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
+  if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td><td class="n">${nv(-k.discTx)}</td><td class="n">${nv(-k.disc-k.discTx)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
+ const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
 function pageHTML(sh,ctx,rows,{first,last}){const{q,t,S,internal}=ctx,is=settings.issuer;const badge=internal?`<div class="ibadge">社内用・取扱注意${ctx.manNote?'　'+esc(ctx.manNote):''}</div>`:'<div class="ibadge">CONFIDENTIAL</div>';
  const head=first?`<div class="bar"></div><div class="hd"><div>${q.lang==='en'?'':'<div class="ja">見積書</div>'}<img class="est" src="${IMG_EST}"><div class="to">${toLines(q).map(esc).join('<br>')}</div><div class="gr">${esc(t.g1)}<br>${esc(t.g2)}</div></div>
   <div class="hr"><div class="dt">${esc(dateNo(q))}</div><img class="lg" src="${IMG_LOGO}"><div>${(iv=>[iv[0],iv[1],iv[2],iv[3]].filter(Boolean).map(esc).join('<br>')+'<br>'+esc(t.person+(iv[4]||'')))(issuerFor(q))}</div></div></div>
   <div class="ttl">${esc(t.proj+fullTitle(q))}</div><div class="amt"><div class="lb">${sh.label}</div>${sh.note?`<div class="nt">${sh.note}</div>`:''}<div class="v">${esc(fmt(sh.amount,S).replace('−','-'))}</div></div><div class="gy"></div>`
   :`<div class="bar"></div><div class="cont">${sh.label}（続き）</div>`;
- const table=internal?`<table class="int"><colgroup><col style="width:15%"><col style="width:23%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:13%"><col style="width:13%"><col style="width:10%"></colgroup><thead><tr><th class="s">PRODUCT</th><th class="s">DESCRIPTION</th><th class="s">DATE</th><th class="s">Q'TY</th><th class="s">PRICE</th><th class="s">AMOUNT</th><th class="s ic">原価</th><th class="s ic">粗利率</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<table><colgroup><col style="width:19%"><col style="width:29%"><col style="width:10%"><col style="width:9%"><col style="width:16%"><col style="width:17%"></colgroup><thead><tr><th>P R O D U C T</th><th>D E S C R I P T I O N</th><th class="s">D A T E</th><th class="s">Q' T Y</th><th>P R I C E</th><th>A M O U N T</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+ const table=internal?`<table class="int"><colgroup><col style="width:14%"><col style="width:20%"><col style="width:6%"><col style="width:6%"><col style="width:11%"><col style="width:9%"><col style="width:12%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th class="s">PRODUCT</th><th class="s">DESCRIPTION</th><th class="s">DATE</th><th class="s">Q'TY</th><th class="s">PRICE</th><th class="s">TAX</th><th class="s">AMOUNT</th><th class="s ic">原価</th><th class="s ic">粗利率</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<table><colgroup><col style="width:17%"><col style="width:26%"><col style="width:8%"><col style="width:8%"><col style="width:14%"><col style="width:12%"><col style="width:15%"></colgroup><thead><tr><th>P R O D U C T</th><th>D E S C R I P T I O N</th><th class="s">D A T E</th><th class="s">Q' T Y</th><th>P R I C E</th><th class="s">T A X</th><th>A M O U N T</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
  const foot=last?`<div class="ft"><div class="gy"></div><div class="sum"><table class="tot" style="width:auto;margin-left:auto"><tbody>${sh.foot.map(([l,v])=>`<tr><td class="l">${esc(l)}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>${sh.rowsFn?`<div class="memo">MEMO${sh.memo?'\n'+esc(sh.memo):''}</div>`:''}<div class="botbar"></div></div>`:'<div class="cont">次ページへ続く</div>';
  return `<div class="pg">${badge}${head}${table}${foot}</div>`}
 /* 1ページに収まらないときは、まず行の高さと余白を2段階で詰め、次に表の文字を少しずつ小さくする（最小9.5px）。それでも無理なら次ページへ */
@@ -1070,7 +1069,7 @@ const fml=v=>v&&typeof v==='object'?(v.formula||v.sharedFormula||''):'';
 function readSheet(ws){let hr=0;const cols={};
  ws.eachRow((row,r)=>{if(!hr)row.eachCell((c)=>{if(nrm(cv0(c.value))==='PRODUCT')hr=r})});
  if(!hr)return null;
- ws.getRow(hr).eachCell((c,ci)=>{const t=nrm(cv0(c.value));if(t==='PRODUCT')cols.item=ci;else if(t==='DESCRIPTION')cols.desc=ci;else if(t==='DATE')cols.days=ci;else if(t==='QTY')cols.qty=ci;else if(t==='PRICE')cols.price=ci;else if(t==='AMOUNT')cols.amt=ci;else if(t==='原価'&&!cols.cost&&ci>(cols.amt||0))cols.cost=ci});
+ ws.getRow(hr).eachCell((c,ci)=>{const t=nrm(cv0(c.value));if(t==='PRODUCT')cols.item=ci;else if(t==='DESCRIPTION')cols.desc=ci;else if(t==='DATE')cols.days=ci;else if(t==='QTY')cols.qty=ci;else if(t==='PRICE')cols.price=ci;else if(t==='AMOUNT')cols.amt=ci;else if(t==='TAX')cols.tax=ci;else if(t==='原価'&&!cols.cost&&ci>(cols.amt||0))cols.cost=ci});
  const g=(rw,ci)=>ci?cv0(rw.getCell(ci).value):null;
  let end=0,sub=null,tax=null,memo='';
  for(let r=hr+1;r<=ws.rowCount;r++){const rw=ws.getRow(r);rw.eachCell(c=>{const v=cv0(c.value);const n=nrm(v);
@@ -1082,16 +1081,16 @@ function readSheet(ws){let hr=0;const cols={};
  if(!end)end=ws.rowCount+1;
  const rows=[];let mg=null,disc=null;
  for(let r=hr+1;r<end;r++){const rw=ws.getRow(r);const item=str(g(rw,cols.item)),desc=str(g(rw,cols.desc));
-  let days=nm(g(rw,cols.days)),qty=nm(g(rw,cols.qty)),price=nm(g(rw,cols.price));const amt=nm(g(rw,cols.amt)),cost=nm(g(rw,cols.cost));
+  let days=nm(g(rw,cols.days)),qty=nm(g(rw,cols.qty)),price=nm(g(rw,cols.price));const amt=nm(g(rw,cols.amt)),cost=nm(g(rw,cols.cost)),txv=cols.tax?nm(g(rw,cols.tax)):null;
   const pref=fml(rw.getCell(cols.price||1).value);
   if(!item&&!desc&&price==null&&amt==null)continue;
-  if(/管理費/.test(item)&&price==null&&days!=null&&days>0&&days<1){mg={label:item,rate:+(days*100).toFixed(4)};continue}
-  if(/値引/.test(item+desc)&&price==null){disc=Math.abs(amt||0);continue}
+  if(/管理費/.test(item)&&(price==null||cols.tax)&&days!=null&&days>0&&days<1){mg={label:item,rate:+(days*100).toFixed(4)};continue}
+  if(/値引/.test(item+desc)&&(price==null||cols.tax)){disc=Math.abs((cols.tax?price:amt)||0);continue}
   if(price==null&&amt!=null){price=amt;days=1;qty=1}
   if(price==null&&!item&&!desc)continue;
-  rows.push({item,desc,days:days??1,qty:qty??1,price:price??0,cost:cost??0,ref:(pref.match(/^'?(.+?)'?!\$?[A-Z]+\$?\d+$/)||[])[1]||''})}
+  rows.push({item,desc,days:days??1,qty:qty??1,price:price??0,cost:cost??0,noTax:!!(cols.tax&&(price||0)!==0&&!txv),ref:(pref.match(/^'?(.+?)'?!\$?[A-Z]+\$?\d+$/)||[])[1]||''})}
  const label=str(cv0(ws.getCell('A15').value));
- return{name:ws.name,label:nrm(label)==='AMOUNT'?'':label,title:str(cv0(ws.getCell('C13').value)),client:str(cv0(ws.getCell('C8').value)),date:cv0(ws.getCell('H3').value),
+ return{name:ws.name,label:nrm(label)==='AMOUNT'?'':label,title:str(cv0(ws.getCell('C13').value)),client:str(cv0(ws.getCell('C8').value)),date:cv0(ws.getCell(cols.tax?'I3':'H3').value),
   g1:str(cv0(ws.getCell('C10').value)),rows,mg,disc,sub,tax,memo,isTotal:rows.some(x=>x.ref)}}
 let impData=null;
 async function importExcel(file){try{await loadXL();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
@@ -1115,7 +1114,7 @@ function buildImport(sel){const{sheets,total}=impData,useT=total&&sel.includes(t
  if(/[a-z]{4,}/i.test(head.g1)&&!/[ぁ-んァ-ン一-龥]/.test(head.g1))lang='en';
  const title=head.title.replace(/^\s*(案件名|Project)\s*[：:]\s*/i,'');
  const q=blankQuote();Object.assign(q,{title,client,honor,lang,sub:'JPY',cats:[],discType:'amt',disc:0,memo:'',importedFrom:impData.file,estNo:+((String(head.date||'').match(/No\.?\s*(\d+)/i)||[])[1]||1)});
- const toRows=rows=>rows.map(r=>R(r.item,r.desc,r.days,r.qty,r.price,'JPY',r.cost,'JPY'));
+ const toRows=rows=>rows.map(r=>Object.assign(R(r.item,r.desc,r.days,r.qty,r.price,'JPY',r.cost,'JPY'),r.noTax?{noTax:true}:{}));
  const used=new Set();
  if(useT){for(const r of total.rows){const sh=r.ref&&byName[r.ref];
    if(sh&&pick.includes(sh)){used.add(sh);q.cats.push({id:uid(),name:r.item||sh.label||sh.name,detail:true,rows:toRows(sh.rows)})}
@@ -1328,7 +1327,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    deletedIds.add(id);quotes=quotes.filter(x=>x.id!==id);if(!quotes.length)quotes.push(blankQuote());if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;persist();renderAll();renderList()}}
 });
 $('#cats').addEventListener('input',e=>{const el=e.target,cat=el.closest('.cat');if(el.classList.contains('ta'))fitTA(el);if(el.classList.contains('catname'))openAcc(el,false);if(!cat||el.classList.contains('accsel'))return;const c=Q().cats[+cat.dataset.ci];
- if(el.dataset.cf)c[el.dataset.cf]=el.type==='checkbox'?el.checked:el.value;else if(el.dataset.rf){c.rows[+el.closest('.row').dataset.ri][el.dataset.rf]=el.type==='checkbox'?el.checked:el.classList.contains('amt')?craw(el.value):el.value}else return;commit(false)});
+ if(el.dataset.cf)c[el.dataset.cf]=el.type==='checkbox'?el.checked:el.value;else if(el.dataset.rf==='taxOn'){c.rows[+el.closest('.row').dataset.ri].noTax=!el.checked}
+  else if(el.dataset.rf){c.rows[+el.closest('.row').dataset.ri][el.dataset.rf]=el.type==='checkbox'?el.checked:el.classList.contains('amt')?craw(el.value):el.value}else return;commit(false)});
 $('#cats').addEventListener('change',e=>{const el=e.target,cat=el.closest('.cat');if(!cat)return;const c=Q().cats[+cat.dataset.ci];
  if(el.classList.contains('accsel')){if(!el.value)return;c.name=el.value;el.value='';cat.querySelector('.catname').value=c.name;commit(false)}
  else if(el.dataset.cf==='name')remember(el.value)});
@@ -1452,7 +1452,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v72';
+const APP_VER='mq-v73';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
