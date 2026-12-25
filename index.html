@@ -173,7 +173,7 @@ body[data-tab=budget] #roBar,body[data-tab=list] #roBar,.tpanel[hidden],body[dat
 .catamt{font-size:14px;color:var(--mut)}
 .dtl{font-size:13px;font-weight:600;color:var(--emd);white-space:nowrap}.dtl input{width:18px;height:18px;min-height:18px}
 .cat:has(.dtl input:not(:checked)) .cath{background:light-dark(#f4f4f4,#10241c)}
-.dall{display:inline-flex;gap:6px;align-items:center;margin-left:auto;font-size:13px}.dall{gap:16px}.dall .ck{font-size:13px}.dall .ck input{width:18px;min-height:18px;height:18px}.cat .row input[readonly]{opacity:.7;cursor:default}
+.dall{display:inline-flex;gap:6px;align-items:center;margin-left:auto;font-size:13px}.dall{gap:16px}.dtw{display:flex;flex-direction:column;min-width:0}.dtw>label:first-child{width:100%}.adt{display:flex;flex-direction:row!important;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:6px;font-weight:400}.adt input{width:16px;height:16px;min-height:16px;margin:0}.dall .ck{font-size:13px}.dall .ck input{width:18px;min-height:18px;height:18px}.cat .row input[readonly]{opacity:.7;cursor:default}
 .catbtn{display:flex;gap:6px;margin-left:auto}
 .ib{width:44px;padding:0;font-size:18px}
 .chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
@@ -345,7 +345,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
    <label class="s2">宛先（会社名・屋号・個人名）<input data-f="client"></label>
    <label>敬称<select data-f="honor" id="honorSel"><option value="御中">御中（会社・団体）</option><option value="様">様（個人・個人事業主）</option><option value="">なし</option></select></label>
    <label>担当者名（任意）<input data-f="attn" placeholder="例：山田 太郎"></label>
-   <label>日付<input data-f="date" type="date"></label>
+   <div class="dtw"><label>日付<input data-f="date" type="date"></label><label class="ck adt"><input type="checkbox" id="ckAutoDate"> 作業日に自動更新</label></div>
    <label>提出通貨<select data-f="sub" id="subSel"></select></label>
    <label>見積書の言語<select data-f="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
    <label>消費税率 %<input data-f="tax" type="number" inputmode="decimal" step="any"></label>
@@ -440,6 +440,8 @@ const STD=ACC.flatMap(a=>a[1]);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
+/* 日付：「作業日に自動更新」が入っていれば、使っている日の日付（ロック中の見積は保存された日付のまま） */
+const dateOf=q=>(q&&q.autoDate!==false&&!q.closed)?today():String((q&&q.date)||'');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=(x,d)=>{const m=10**d;return Math.round((x+Math.sign(x)*Number.EPSILON)*m)/m};
@@ -573,7 +575,7 @@ function moveAcc(d){if(!accPop||accPop.hidden)return false;const it=[...accPop.q
 function accOpts(){return `<option value="">科目から選ぶ</option>`+(settings.accounts.length?`<optgroup label="登録した科目">${settings.accounts.map(a=>`<option>${esc(a)}</option>`).join('')}</optgroup>`:'')+ACC.map(([g,l])=>`<optgroup label="${g}">${l.map(a=>`<option>${a}</option>`).join('')}</optgroup>`).join('')}
 function refreshAcc(){document.querySelectorAll('.accsel').forEach(e=>e.innerHTML=accOpts());$('#accList').innerHTML=settings.accounts.length?settings.accounts.map((a,i)=>`<span class="tag">${esc(a)}${canDelAcc(a)?`<button data-act="accdel" data-i="${i}" aria-label="${esc(a)}を削除">×</button>`:''}</span>`).join(''):'<span class="hint">まだありません。カテゴリ名に新しい科目を入力すると、ここに自動で登録されます。</span>'}
 function remember(n){n=String(n||'').trim();if(!n||STD.includes(n)||settings.accounts.includes(n))return;settings.accounts.push(n);LS.set('mq.settings',settings);refreshAcc();toast(`「${n}」を科目に登録しました`)}
-function fillInfo(){const q=Q();{const ps=[...new Set(quotes.map(x=>{splitProd(x);return String(x.product||'').trim()}).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));$('#prodList').innerHTML=ps.map(p=>`<option value="${esc(p)}">`).join('')}$('#subSel').innerHTML=curOpts(q.sub);document.querySelectorAll('[data-f]').forEach(e=>{e.value=e.classList.contains('amt')?cfmt(q[e.dataset.f]):q[e.dataset.f]??(e.dataset.f==='honor'?'御中':'')})}
+function fillInfo(){const q=Q();{const ps=[...new Set(quotes.map(x=>{splitProd(x);return String(x.product||'').trim()}).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));$('#prodList').innerHTML=ps.map(p=>`<option value="${esc(p)}">`).join('')}$('#subSel').innerHTML=curOpts(q.sub);document.querySelectorAll('[data-f]').forEach(e=>{e.value=e.classList.contains('amt')?cfmt(q[e.dataset.f]):e.dataset.f==='date'?dateOf(q):q[e.dataset.f]??(e.dataset.f==='honor'?'御中':'')});{const c=$('#ckAutoDate');if(c)c.checked=q.autoDate!==false}}
 function fillSettings(){document.querySelectorAll('[data-is]').forEach(e=>{e.value=settings.issuer[e.dataset.is]??''});document.querySelectorAll('[data-ie]').forEach(e=>{e.value=settings.issuerEn[e.dataset.ie]??''});$('#thIn').value=settings.threshold}
 function renderRates(){$('#rgrid').innerHTML=`<div class="rr rrh"><span>通貨</span><span>仲値（TTM）</span><span>上乗せ（円）</span><span>計算レート</span></div>`+CUR.slice(1).map(c=>{const u=UNIT(c),v=rates.v[c]||{};return `<div class="rr"><b>${u>1?u+' ':''}${c}</b><span class="num">${fmtN(+(ttm(c)*u).toFixed(4))}<small>TTS ${fmtN(+(v.tts*u).toFixed(4))}／TTB ${fmtN(+(v.ttb*u).toFixed(4))}</small></span><input data-buf="${c}" type="number" inputmode="decimal" step="any" value="${+((settings.buffer[c]||0)*u).toFixed(4)}" aria-label="${c}の上乗せ（円）"><b class="num rate" data-o="rr_${c}"></b></div>`}).join('');
  const s=$('#rstat');
@@ -621,7 +623,7 @@ function mergeQuotes(){const st=LS.get('mq.quotes',null);if(!Array.isArray(st))r
 function persist(){if(CLOUD){cloudPersist();return}if(conflict){$('#saved').textContent='未保存（他のタブとの競合を解決してください）';return}
  mergeQuotes();const ok=LS.set('mq.quotes',quotes)&&LS.set('mq.cur',curId);knownIds=new Set(quotes.map(x=>x.id));
  $('#saved').textContent=ok?`保存済み ${tm(Date.now())}`:'この環境では保存できません'}
-function commit(struct){if(!canEdit(Q())){toast(Q().closed?'ロック中の見積は編集できません':'閲覧のみの権限です');renderAll();return}Q().updated=Date.now();syncCatOnly(Q());if(CLOUD)editGuard(Q());persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
+function commit(struct){if(!canEdit(Q())){toast(Q().closed?'ロック中の見積は編集できません':'閲覧のみの権限です');renderAll();return}Q().updated=Date.now();{const q=Q();if(q.autoDate!==false&&q.date!==today()){q.date=today();const di=$('[data-f="date"]');if(di&&document.activeElement!==di)di.value=q.date}}syncCatOnly(Q());if(CLOUD)editGuard(Q());persist();if(struct){renderCats();fitAll();applyRO()}refresh()}
 function showConflict(cloud){conflict=true;if(cloud)$('#confT').textContent='この見積が、別の人（または別のタブ）で先に変更されました。';$('#conf').hidden=false;$('#saved').textContent='未保存（他のタブとの競合を解決してください）'}
 window.addEventListener('storage',e=>{if(CLOUD||e.key!=='mq.quotes')return;const st=LS.get('mq.quotes',[]);if(!Array.isArray(st))return;
  const s=st.find(x=>x.id===curId),me=Q();const stale=s&&me&&(+s.updated||0)>(+me.updated||0)&&JSON.stringify(s)!==JSON.stringify(me);
@@ -795,7 +797,7 @@ function noPlan(q){const last=+q.estNo||0;
  return last?{no:last+1,why:`前回はNo.${last}で書き出し`}:{no:1,why:'初めての書き出し'}}
 const noFor=q=>xNo||noPlan(q).no;
 const dateNo=q=>`${dateTxt(q)}　No.${noFor(q)}`;
-const dateTxt=q=>{const m=String(q.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(q.lang==='en'&&m)return `${MONTH[+m[2]-1]} ${+m[3]}, ${m[1]}`;return jpDate(q.date)};
+const dateTxt=q=>{const dt=dateOf(q),m=dt.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(q.lang==='en'&&m)return `${MONTH[+m[2]-1]} ${+m[3]}, ${m[1]}`;return jpDate(dt)};
 /* 英語の見積では英語の自社情報を使う（空欄の項目は日本語のまま） */
 /* 担当者：共有で使っているときは、その見積を作った人の名前（まだ保存前なら自分） */
 const personFor=q=>CLOUD?(q.createdByName||(q.createdBy?q.createdBy.split('@')[0]:'')||(me?me.name:'')||settings.issuer.person):settings.issuer.person;
@@ -944,7 +946,7 @@ async function saveFile(name,blob,multi){
  toast(`書き出しました：${name}`);if(multi)await new Promise(r=>setTimeout(r,600));return true}
 const yymmdd=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/)||today().match(/^(\d{4})-(\d{2})-(\d{2})$/);return m[1].slice(2)+m[2]+m[3]};
 /* ファイル名のルール：「YYMMDD 案件名」＋任意の追記。同じ名前があれば _v2, _v3… */
-const fixedName=q=>`${yymmdd(q.date)} ${safe(fullTitle(q))||'案件名未設定'}`;
+const fixedName=q=>`${yymmdd(dateOf(q))} ${safe(fullTitle(q))||'案件名未設定'}`;
 const baseName=q=>fixedName(q)+(String(q.fileNote||'').trim()?' '+safe(String(q.fileNote).trim()):'');
 const withV=(p,k)=>p.base+(k>1?`_v${k}`:'')+p.tail+p.ext;
 async function nameExists(name){const d=settings.drive,m=driveMode();
@@ -1336,7 +1338,9 @@ $('#cats').addEventListener('change',e=>{const el=e.target,cat=el.closest('.cat'
 $('#info').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const q=Q();if(CLOUD&&!canEdit(q))return;
  if(f==='sub'&&q.mgType==='amt'&&+q.mgmt){q.mgmt=conv(q.mgmt,q.sub,e.target.value);$('[data-f="mgmt"]').value=cfmt(q.mgmt)}
  if(f==='sub'&&q.discType==='amt'&&+q.disc){q.disc=conv(q.disc,q.sub,e.target.value);$('[data-f="disc"]').value=cfmt(q.disc);toast(`値引き金額を ${e.target.value} に換算しました`)}
+ if(f==='date'){q.autoDate=false;const c=$('#ckAutoDate');if(c)c.checked=false}
  q[f]=e.target.classList.contains('amt')?craw(e.target.value):e.target.value;commit(false)});
+$('#ckAutoDate').addEventListener('change',e=>{const q=Q();if(!canEdit(q)){e.target.checked=q.autoDate!==false;return}q.autoDate=e.target.checked;if(q.autoDate){q.date=today();$('[data-f="date"]').value=q.date}commit(false);toast(q.autoDate?'日付を作業日に自動で合わせます':'日付を手入力で固定します')});
 $('#setbox').addEventListener('input',e=>{const el=e.target;if(el.dataset.is)settings.issuer[el.dataset.is]=el.value;else if(el.dataset.ie)settings.issuerEn[el.dataset.ie]=el.value;else if(el.id==='thIn')settings.threshold=+el.value||0;else return;LS.set('mq.settings',settings);refresh()});
 $('#rgrid').addEventListener('input',e=>{const c=e.target.dataset.buf;if(!c)return;settings.buffer[c]=(+e.target.value||0)/UNIT(c);LS.set('mq.settings',settings);refresh()});
 
@@ -1454,7 +1458,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v76';
+const APP_VER='mq-v77';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
