@@ -349,7 +349,7 @@ body.ro input[readonly],body.ro textarea[readonly]{background:var(--soft)}
    <label>提出通貨<select data-f="sub" id="subSel"></select></label>
    <label>見積書の言語<select data-f="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
    <label>消費税率 %<input data-f="tax" type="number" inputmode="decimal" step="any"></label>
-   <label>管理費率 %<input data-f="mgmt" type="number" inputmode="decimal" step="any"></label>
+   <label>管理費<span class="pair"><select data-f="mgType"><option value="pct">％</option><option value="amt">金額</option></select><input data-f="mgmt" class="amt" type="text" inputmode="decimal" autocomplete="off"></span></label>
    <label>管理費の名称<input data-f="mgLabel" placeholder="管理費"></label>
    <label class="s2">値引き<span class="pair"><select data-f="discType"><option value="amt">金額</option><option value="pct">％</option></select><input data-f="disc" class="amt" type="text" inputmode="decimal" autocomplete="off"></span></label>
    <label>目標上乗せ率 %<input data-f="markup" type="number" inputmode="decimal" step="any"></label>
@@ -467,7 +467,7 @@ function sampleQuote(){return{id:uid(),dv:1,title:'（サンプル）イベン�
  {id:uid(),name:'ラウンジ費',rows:[R('進行台本費','打合せ含む',1,1,150000,'JPY',0,'JPY'),R('人件費','進行AD',1,2,30000,'JPY',25000,'JPY'),R('','音響オペレーター（現地）',1,1,50000,'JPY',280,'EUR'),R('機材費','持ち込み機材費',1,1,100000,'JPY',0,'JPY')]},
  {id:uid(),name:'美術費',rows:[R('','',1,1,'','JPY','','JPY')]},
  {id:uid(),name:'キャスティング費',rows:[R('','',1,1,'','JPY','','JPY')]}]}}
-function blankQuote(){return{id:uid(),dv:1,split:false,catOnly:false,product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
+function blankQuote(){return{id:uid(),dv:1,split:false,catOnly:false,product:'',title:'',client:'',honor:'御中',attn:'',date:today(),sub:'JPY',lang:'ja',tax:10,mgType:'pct',mgmt:15,discType:'amt',disc:0,markup:20,memo:'',updated:Date.now(),
  cats:['運営制作費','ラウンジ費','美術費','キャスティング費'].map(n=>({id:uid(),name:n,rows:[R('','',1,1,'','JPY','','JPY')]}))}}
 if(!Array.isArray(quotes)||!quotes.length)quotes=[sampleQuote()];
 if(!quotes.find(x=>x.id===curId))curId=quotes[0].id;
@@ -478,7 +478,7 @@ const fullTitle=q=>{const p=String(q.product||'').trim(),t=String(q.title||'').t
 /* 詳細ページは「作成」を押したカテゴリだけ。以前の見積（未指定＝作る扱いだった）はそのままの見た目を保つ */
 function fixDetail(q){if(!q)return;if(!q.dv){(q.cats||[]).forEach(c=>{if(c.detail===undefined)c.detail=true});q.dv=1}
  /* 「項目をページ分けする」が無かった頃の見積は、詳細ページを作っていれば入っている扱い */
- if(q.split===undefined)q.split=(q.cats||[]).some(c=>c.detail===true);if(q.catOnly===undefined)q.catOnly=false}
+ if(q.mgType===undefined)q.mgType='pct';if(q.split===undefined)q.split=(q.cats||[]).some(c=>c.detail===true);if(q.catOnly===undefined)q.catOnly=false}
 /* 詳細ページを作るか：「項目をページ分けする」が入っていて、そのカテゴリの「詳細ページ」も入っているとき */
 const dtlOn=(q,c)=>!!(q.split&&!q.catOnly&&c.detail===true);
 /* 「カテゴリのみ表示する」：各カテゴリ1行目のPRODUCTをカテゴリ名にそろえる */
@@ -520,7 +520,7 @@ function calc(q,R=rStd){const S=q.sub,d=DEC[S],tr=(+q.tax||0)/100;let cs=0,cc=0,
  let nt=0;
  const cats=q.cats.map(c=>{let a=0,k=0,x=0;const rows=c.rows.map(r=>{const p=cvR(R,r.price,r.pc,S),co=cvR(R,r.cost,r.cc,S),n=(+r.days||0)*(+r.qty||0),amt=rnd(p*n,d),ct=rnd(co*n,d),tx=r.noTax?0:rnd(amt*tr,d);a+=amt;k+=ct;x+=tx;if(r.noTax)nt+=amt;return{p,co,amt,ct,tx,m:amt?(amt-ct)/amt:null}});
   a=rnd(a,d);k=rnd(k,d);x=rnd(x,d);cs+=a;cc+=k;ts+=x;return{amt:a,cost:k,tx:x,m:a?(a-k)/a:null,rows}});
- cs=rnd(cs,d);cc=rnd(cc,d);const mg=rnd(cs*(+q.mgmt||0)/100,d),mgTx=rnd(mg*tr,d);
+ cs=rnd(cs,d);cc=rnd(cc,d);const mg=q.mgType==='amt'?rnd(+q.mgmt||0,d):rnd(cs*(+q.mgmt||0)/100,d),mgTx=rnd(mg*tr,d);/* 管理費：％ならカテゴリの税抜合計×％、金額なら入力した額 */
  const disc=q.discType==='pct'?rnd((cs+mg)*(+q.disc||0)/100,d):rnd(+q.disc||0,d),discTx=0;/* 値引きは総計の端数を整える調整額なので消費税をかけない */
  nt=rnd(nt,d);const sub=rnd(cs+mg-disc,d),pr=rnd(sub-cc,d),tax=rnd(ts+mgTx-discTx,d);
  return{cats,cs,cc,mg,mgTx,disc,discTx,sub,pr,m:sub?pr/sub:null,tax,nt,total:rnd(sub+tax,d),prJ:Math.round(pr*R(S))}}
@@ -595,7 +595,7 @@ function refresh(){updDtlBtn();const q=Q(),k=calc(q),S=q.sub,th=+settings.thresh
  $('#toPrev').textContent='宛先の表示：'+toLines(q).join(' ／ ')+(q.lang==='en'?'（英語の見積では敬称の代わりに To: / Attn: を使います）':'');
  {const hs=$('#honorSel');if(hs){hs.disabled=q.lang==='en';if(document.activeElement!==hs)hs.value=q.honor??'御中'}}
  $('#curNote').textContent=`金額は提出通貨（${S}）に換算して表示`;
- $('#discHint').textContent=q.discType==='pct'?'値引き％は「カテゴリ合計＋管理費」に対してかかります。':`値引き金額は提出通貨（${S}）で入力します。`;
+ $('#discHint').textContent=(q.mgType==='amt'?`管理費は金額で入力（${S}）。`:'')+q.discType==='pct'?'値引き％は「カテゴリ合計＋管理費」に対してかかります。':`値引き金額は提出通貨（${S}）で入力します。`;
  const bad=[];if(st==='bad')bad.push(`見積全体 ${pct(k.m)}`);
  q.cats.forEach((c,ci)=>{const kc=k.cats[ci];setO('cm'+ci,'粗利 '+pct(kc.m),'na');setO('ca'+ci,`${fmt(kc.amt,S)}　原価 ${fmt(kc.cost,S)}`);
   c.rows.forEach((r,ri)=>{const x=kc.rows[ri],rs=(x.amt||x.ct)?(x.amt-x.ct<0?'bad':'ok'):'na';setO(`a${ci}_${ri}`,fmt(x.amt,S));setO(`u${ci}_${ri}`,r.pc!==S&&+r.price?`単価 ${fmt(x.p,S)}`:'');setO(`m${ci}_${ri}`,rs==='na'?'—':(x.amt?pct(x.m):'売値なし'),rs==='bad'?'bad':'na');
@@ -903,9 +903,9 @@ function buildInto(wb,internal,R,suf,man,lean){const q=Q(),k=calc(q,R),t=TX[q.la
   H(tot,r+1,16);r+=2});
  const lastCat=Math.max(21,r-1),mr=r;H(tot,mr,33.75);
  put(tot,'C'+mr,q.mgLabel||t.mg,{},{horizontal:'center'});
- (internal?['C','D','E','F','G','H','I','J','K','L','M','N']:['C','D','E','F','G','H','I']).forEach(col=>{const c=tot.getCell(col+mr);c.border={...(c.border||{}),top:{style:'thin',color:{argb:'FF000000'}}}});put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
+ (internal?['C','D','E','F','G','H','I','J','K','L','M','N']:['C','D','E','F','G','H','I']).forEach(col=>{const c=tot.getCell(col+mr);c.border={...(c.border||{}),top:{style:'thin',color:{argb:'FF000000'}}}});if(q.mgType!=='amt')put(tot,'E'+mr,(+q.mgmt||0)/100,{},{horizontal:'center'},'0%');
  /* 管理費：税抜の金額（AMOUNT−TAX）の合計に％をかける。管理費にも消費税がかかる */
- num(tot,'G'+mr,{formula:`ROUND((SUM(I21:I${lastCat})-SUM(H21:H${lastCat}))*E${mr},${d})`,result:k.mg});num(tot,'H'+mr,{formula:`ROUND(G${mr}*${TR},${d})`,result:k.mgTx});num(tot,'I'+mr,{formula:`G${mr}+H${mr}`,result:k.mg+k.mgTx});
+ num(tot,'G'+mr,q.mgType==='amt'?k.mg:{formula:`ROUND((SUM(I21:I${lastCat})-SUM(H21:H${lastCat}))*E${mr},${d})`,result:k.mg});num(tot,'H'+mr,{formula:`ROUND(G${mr}*${TR},${d})`,result:k.mgTx});num(tot,'I'+mr,{formula:`G${mr}+H${mr}`,result:k.mg+k.mgTx});
  if(internal){num(tot,'L'+mr,0);num(tot,'M'+mr,{formula:`G${mr}-L${mr}`,result:k.mg})}
  let dr=mr;if(k.disc){dr=mr+1;H(tot,dr,33.75);put(tot,'C'+dr,t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''),{},{horizontal:'center'});
   {const nf=DEC[S]?'#,##0.00;-#,##0.00':'#,##0;-#,##0';num(tot,'G'+dr,q.discType==='pct'?{formula:`-ROUND((SUM(I21:I${mr})-SUM(H21:H${mr}))*${(+q.disc||0)/100},${d})`,result:-k.disc}:-k.disc,nf);num(tot,'I'+dr,{formula:`G${dr}`,result:-k.disc},nf)}if(internal)num(tot,'M'+dr,{formula:`G${dr}`,result:-k.disc})}
@@ -1017,7 +1017,7 @@ function pdfSheets(R,internal){const q=Q(),k=calc(q,R),t=TX[q.lang]||TX.ja,S=q.s
     const dd=q.catOnly&&j===0?[r.desc,c.note].map(x=>String(x||'').trim()).filter(Boolean).join('\n'):(r.desc||'');
     rows.push(`<tr style="height:40px"><td class="c">${esc(r.item||'')}</td><td class="d">${esc(dd)}</td><td class="m">${esc(fmtN(+r.days||0))}</td><td class="m">${esc(fmtN(+r.qty||0))}</td><td class="n">${nv(kr.p)}</td><td class="n">${nv(kr.tx)}</td><td class="n">${nv(kr.amt+kr.tx)}</td>${internal?`<td class="n ic">${nv(kr.ct)}</td><td class="n ic">${pc(kr.amt,kr.ct)}</td>`:''}</tr>`)})
    });
-  rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${+q.mgmt||0}%</td><td></td><td class="n">${nv(k.mg)}</td><td class="n">${nv(k.mgTx)}</td><td class="n">${nv(k.mg+k.mgTx)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
+  rows.push(`<tr style="height:46px" class="mgr"><td class="c">${esc(q.mgLabel||t.mg)}</td><td></td><td class="m">${q.mgType==='amt'?'':(+q.mgmt||0)+'%'}</td><td></td><td class="n">${nv(k.mg)}</td><td class="n">${nv(k.mgTx)}</td><td class="n">${nv(k.mg+k.mgTx)}</td>${internal?'<td class="n ic">0</td><td class="ic"></td>':''}</tr>`);
   if(k.disc)rows.push(`<tr style="height:46px"><td class="c">${esc(t.disc+(q.discType==='pct'?`（${+q.disc}%）`:''))}</td><td></td><td></td><td></td><td class="n">${nv(-k.disc)}</td><td class="n"></td><td class="n">${nv(-k.disc)}</td>${internal?'<td class="ic"></td><td class="ic"></td>':''}</tr>`);return rows};
  const total={label:'A M O U N T',note:'',amount:k.total,rowsFn:totRows,foot:[['S U B T O T A L',nv(k.sub)],[q.lang==='en'?`T A X ( ${+q.tax||0} % )`:`T A X（ ${+q.tax||0} % ）`,nv(k.tax)]].concat(internal?[['原価合計',nv(k.cc)],['粗利',nv(k.pr)],['粗利率',pct(k.m)],['粗利（円換算）',fmt(k.prJ,'JPY')]]:[]),memo:q.memo||''};
  return{q,t,S,total,cats,internal}}
@@ -1085,6 +1085,7 @@ function readSheet(ws){let hr=0;const cols={};
   const pref=fml(rw.getCell(cols.price||1).value);
   if(!item&&!desc&&price==null&&amt==null)continue;
   if(/管理費/.test(item)&&(price==null||cols.tax)&&days!=null&&days>0&&days<1){mg={label:item,rate:+(days*100).toFixed(4)};continue}
+  if(/管理費/.test(item)&&cols.tax&&days==null&&qty==null&&price!=null){mg={label:item,amt:price};continue}
   if(/値引/.test(item+desc)&&(price==null||cols.tax)){disc=Math.abs((cols.tax?price:amt)||0);continue}
   if(price==null&&amt!=null){price=amt;days=1;qty=1}
   if(price==null&&!item&&!desc)continue;
@@ -1119,11 +1120,11 @@ function buildImport(sel){const{sheets,total}=impData,useT=total&&sel.includes(t
  if(useT){for(const r of total.rows){const sh=r.ref&&byName[r.ref];
    if(sh&&pick.includes(sh)){used.add(sh);q.cats.push({id:uid(),name:r.item||sh.label||sh.name,detail:true,rows:toRows(sh.rows)})}
    else q.cats.push({id:uid(),name:r.item||r.ref||'カテゴリ',detail:false,rows:[R(r.item||'',r.desc&&!/^詳細は/.test(r.desc)?r.desc:'',1,1,r.price,'JPY',0,'JPY')]})}
-  if(total.mg){q.mgmt=total.mg.rate;if(!/^管理費$/.test(total.mg.label))q.mgLabel=total.mg.label}else q.mgmt=0;
+  if(total.mg){if(total.mg.amt!=null){q.mgType='amt';q.mgmt=total.mg.amt}else q.mgmt=total.mg.rate;if(!/^管理費$/.test(total.mg.label))q.mgLabel=total.mg.label}else q.mgmt=0;
   q.disc=total.disc||0;q.tax=total.tax??0;q.memo=total.memo||''}
  else{q.mgmt=0;q.tax=0}
  for(const sh of pick){if(used.has(sh))continue;q.cats.push({id:uid(),name:sh.label||sh.name,detail:true,rows:toRows(sh.rows)});
-  if(!useT){if(sh.mg&&!q.mgmt){q.mgmt=sh.mg.rate;if(!/^管理費$/.test(sh.mg.label))q.mgLabel=sh.mg.label}if(sh.disc)q.disc=(+q.disc||0)+sh.disc;if(sh.tax!=null)q.tax=sh.tax;if(sh.memo&&!q.memo)q.memo=sh.memo}}
+  if(!useT){if(sh.mg&&!q.mgmt){if(sh.mg.amt!=null){q.mgType='amt';q.mgmt=sh.mg.amt}else q.mgmt=sh.mg.rate;if(!/^管理費$/.test(sh.mg.label))q.mgLabel=sh.mg.label}if(sh.disc)q.disc=(+q.disc||0)+sh.disc;if(sh.tax!=null)q.tax=sh.tax;if(sh.memo&&!q.memo)q.memo=sh.memo}}
  q.cats.forEach(c=>{if(c.name&&!STD.includes(c.name)&&!settings.accounts.includes(c.name))settings.accounts.push(c.name)});LS.set('mq.settings',settings);
  const orig=useT?total.sub:pick.reduce((a,s)=>a+(s.sub||0),0);
  q.importBase=noSig(q);
@@ -1134,7 +1135,7 @@ function doImport(){const sel=[...document.querySelectorAll('#impBody [data-i]')
  const k=calc(q),nRows=q.cats.reduce((a,c)=>a+c.rows.length,0),noCost=q.cats.reduce((a,c)=>a+c.rows.filter(r=>+r.price&&!+r.cost).length,0),same=orig!=null&&Math.abs(k.sub-orig)<1;
  $('#impBody').innerHTML=`<div class="isum">読み込みました：カテゴリ ${q.cats.length}件・明細 ${nRows}行<br>
   小計（税抜）：アプリ ${fmt(k.sub,'JPY')}　／　元のExcel ${orig!=null?fmt(orig,'JPY'):'不明'}　${orig==null?'':same?'<b class="ok">一致</b>':'<b class="ng">差があります</b>'}<br>
-  宛先：${esc(toLines(q).join(' ／ '))}　案件名：${esc(fullTitle(q)||'なし')}<br>管理費 ${+q.mgmt||0}%・値引き ${fmt(q.disc||0,'JPY')}・税率 ${+q.tax||0}%</div>
+  宛先：${esc(toLines(q).join(' ／ '))}　案件名：${esc(fullTitle(q)||'なし')}<br>管理費 ${q.mgType==='amt'?fmt(q.mgmt||0,'JPY'):(+q.mgmt||0)+'%'}・値引き ${fmt(q.disc||0,'JPY')}・税率 ${+q.tax||0}%</div>
   <p class="hint">${noCost?`原価が入っていない行が ${noCost} 行あります（粗利が高く出ます）。`:''}${orig!=null&&!same?'差がある場合は、元のExcelで手入力された金額や特殊な計算式がないか確認してください。':''}日付は今日、提出通貨はJPYにしています。追加分の行を足して使ってください。</p>`;
  $('#impBtns').innerHTML='<button class="pri" id="impClose2">見積を確認する</button>';window.scrollTo(0,0)}
 /* ---------- Googleドライブ保存 ---------- */
@@ -1333,6 +1334,7 @@ $('#cats').addEventListener('change',e=>{const el=e.target,cat=el.closest('.cat'
  if(el.classList.contains('accsel')){if(!el.value)return;c.name=el.value;el.value='';cat.querySelector('.catname').value=c.name;commit(false)}
  else if(el.dataset.cf==='name')remember(el.value)});
 $('#info').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const q=Q();if(CLOUD&&!canEdit(q))return;
+ if(f==='sub'&&q.mgType==='amt'&&+q.mgmt){q.mgmt=conv(q.mgmt,q.sub,e.target.value);$('[data-f="mgmt"]').value=cfmt(q.mgmt)}
  if(f==='sub'&&q.discType==='amt'&&+q.disc){q.disc=conv(q.disc,q.sub,e.target.value);$('[data-f="disc"]').value=cfmt(q.disc);toast(`値引き金額を ${e.target.value} に換算しました`)}
  q[f]=e.target.classList.contains('amt')?craw(e.target.value):e.target.value;commit(false)});
 $('#setbox').addEventListener('input',e=>{const el=e.target;if(el.dataset.is)settings.issuer[el.dataset.is]=el.value;else if(el.dataset.ie)settings.issuerEn[el.dataset.ie]=el.value;else if(el.id==='thIn')settings.threshold=+el.value||0;else return;LS.set('mq.settings',settings);refresh()});
@@ -1452,7 +1454,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
 window.addEventListener('online',fetchRates);
 
 /* 自動更新：公開版（https）だけで動く。新しい版が出ていたら、作業中でないときだけ切り替える。作業中なら次に開いたときに新しい版になる */
-const APP_VER='mq-v74';
+const APP_VER='mq-v75';
 {const IDLE=5*60*1000;let lastAct=Date.now(),newVer=null,timer=null;
  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
  const allSaved=()=>!conflict&&!(CLOUD&&(pendingIds.size||saving));
