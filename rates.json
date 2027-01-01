@@ -2,7 +2,7 @@
  "source": "三菱UFJ銀行 公表相場（対顧客外国為替相場）",
  "url": "https://www.murc-kawasesouba.jp/fx/index.php",
  "date": "2026-12-30",
- "fetched_at": "2026-12-31T15:26:03Z",
+ "fetched_at": "2027-01-01T11:08:31Z",
  "note": "KRWは1ウォンあたりの円（銀行の表示は100ウォンあたり）",
  "rates": {
   "USD": {
